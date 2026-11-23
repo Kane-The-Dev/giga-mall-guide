@@ -1,0 +1,54 @@
+# GigaMall Guide
+
+**GigaMall Guide** là ứng dụng bản đồ tương tác cho trung tâm thương mại GigaMall (Thủ Đức, TP.HCM), được xây dựng cho bài thi giữa kỳ học phần **Phát triển phần mềm cho thiết bị di động**.
+
+Ứng dụng hướng tới việc hỗ trợ xem mặt bằng, tìm kiếm và định vị các cửa hàng trên từng tầng của trung tâm bằng dữ liệu giả lập (Mock Data) tham khảo từ thông tin công khai. Toàn bộ sơ đồ được tự vẽ trên một bề mặt `Canvas` duy nhất thay vì dùng nhiều `View` riêng lẻ.
+
+## Môi trường và công nghệ
+
+- **Nền tảng**: Android (Kotlin, XML Layout, Custom View `Canvas`)
+- **SDK**: `minSdk = 34`, `compileSdk = 37`, `targetSdk = 37`
+- **Build tool**: Gradle Kotlin DSL (AGP 9.4.1)
+
+## Hướng dẫn chạy
+
+1. Clone repository về máy và mở bằng **Android Studio**.
+2. Chờ Gradle đồng bộ (Sync) hoàn tất.
+3. Chạy ứng dụng trên thiết bị Android (API 34 trở lên) hoặc Android Emulator, hoặc build bản debug bằng lệnh:
+   ```bash
+   ./gradlew assembleDebug
+   ```
+4. Thao tác trên Emulator: kéo chuột trái để di chuyển sơ đồ (Pan), giữ phím `Ctrl` và kéo chuột để giả lập chụm/mở 2 ngón tay (Pinch-to-Zoom).
+
+## Cấu trúc dự án
+
+```text
+app/src/main/java/com/example/gigamallguide/
+├── MainActivity.kt               # Màn hình chính
+├── model/
+│   └── Booth.kt                  # Dữ liệu gian hàng
+├── data/
+│   └── MockMallRepository.kt     # Dữ liệu giả lập mặt bằng và gian hàng
+└── ui/
+    └── map/
+        ├── MapViewport.kt        # Xử lý tỷ lệ zoom, offset và giới hạn kéo
+        └── MallMapView.kt        # Custom View vẽ sơ đồ trên Canvas và nhận cảm ứng
+```
+
+---
+
+## Nhật ký sử dụng AI
+
+### Lần 1: Khởi tạo giao diện Canvas hỗ trợ Pan và Pinch-to-Zoom cơ bản
+
+- **Công cụ**: Google Antigravity
+- **Nội dung prompt**:
+  > Tôi đang muốn làm một ứng dụng khám phá trung tâm thương mại cho đề bài sau
+  > Giờ tôi muốn bạn bắt đầu code trước 1 cái giao diện trên điện thoại mà có thể kéo thả zoom thoải mái trên một canva trống
+  > Tạm thời thì đặt một vài cái gian hàng trống vào để làm mốc
+- **Phạm vi chỉnh sửa**:
+  - Tạo mới: `Booth.kt`, `MockMallRepository.kt`, `MapViewport.kt`, `MallMapView.kt`
+  - Chỉnh sửa: `MainActivity.kt`, `activity_main.xml`
+- **Kiểm tra**:
+  - Rà soát và chú thích lại để mã nguồn sạch và dễ nắm logic.
+  - Chạy biên dịch thành công và kiểm tra trực tiếp thao tác kéo, zoom trên điện thoại.
