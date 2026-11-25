@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">GigaMallGuide</string>
+    <string name="cd_floor_down">Floor down</string>
+    <string name="cd_floor_up">Floor up</string>
 </resources>

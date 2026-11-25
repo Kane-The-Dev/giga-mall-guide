@@ -39,7 +39,7 @@ app/src/main/java/com/example/gigamallguide/
 
 ## Nhật ký sử dụng AI
 
-### Lần 1: Khởi tạo giao diện Canvas hỗ trợ Pan và Pinch-to-Zoom cơ bản
+### 1. Khởi tạo giao diện Canvas hỗ trợ Pan và Pinch-to-Zoom cơ bản
 
 - **Công cụ**: Google Antigravity
 - **Nội dung prompt**:

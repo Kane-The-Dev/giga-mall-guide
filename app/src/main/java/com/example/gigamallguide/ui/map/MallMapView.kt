@@ -1,5 +1,6 @@
 package com.example.gigamallguide.ui.map
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -10,10 +11,12 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import com.example.gigamallguide.data.MockMallRepository
 import com.example.gigamallguide.model.Booth
+import kotlin.math.abs
 
-// Single-Canvas map view with pan and pinch-to-zoom.
+// Single-Canvas map view with elastic pan and pinch-to-zoom.
 class MallMapView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -35,10 +38,14 @@ class MallMapView @JvmOverloads constructor(
     private var lastFocusY = 0f
     private var isScaling = false
 
+    private var snapBackAnimator: ValueAnimator? = null
+    private val snapBackInterpolator = DecelerateInterpolator(2f)
+
     private val scaleGestureDetector = ScaleGestureDetector(
         context,
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                cancelSnapBack()
                 isScaling = true
                 lastFocusX = detector.focusX
                 lastFocusY = detector.focusY
@@ -117,7 +124,7 @@ class MallMapView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val paddingPx = 24f * resources.displayMetrics.density
+        val paddingPx = 48f * resources.displayMetrics.density
         viewport.onViewSizeChanged(w.toFloat(), h.toFloat(), paddingPx)
     }
 
@@ -171,6 +178,7 @@ class MallMapView @JvmOverloads constructor(
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                cancelSnapBack()
                 activePointerId = event.getPointerId(0)
                 lastTouchX = event.x
                 lastTouchY = event.y
@@ -213,15 +221,51 @@ class MallMapView @JvmOverloads constructor(
             MotionEvent.ACTION_UP -> {
                 activePointerId = MotionEvent.INVALID_POINTER_ID
                 isScaling = false
+                snapBackToBounds()
                 performClick()
             }
 
             MotionEvent.ACTION_CANCEL -> {
                 activePointerId = MotionEvent.INVALID_POINTER_ID
                 isScaling = false
+                snapBackToBounds()
             }
         }
         return true
+    }
+
+    // Spring back smoothly to the nearest border if released while overscrolled.
+    private fun snapBackToBounds() {
+        val startX = viewport.offsetX
+        val startY = viewport.offsetY
+        val targetX = viewport.clampedOffsetX()
+        val targetY = viewport.clampedOffsetY()
+
+        if (abs(targetX - startX) < 0.5f && abs(targetY - startY) < 0.5f) return
+
+        cancelSnapBack()
+        snapBackAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = SNAP_BACK_DURATION_MS
+            interpolator = snapBackInterpolator
+            addUpdateListener { animator ->
+                val t = animator.animatedValue as Float
+                val curX = startX + (targetX - startX) * t
+                val curY = startY + (targetY - startY) * t
+                viewport.setOffset(curX, curY)
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    private fun cancelSnapBack() {
+        snapBackAnimator?.cancel()
+        snapBackAnimator = null
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelSnapBack()
+        super.onDetachedFromWindow()
     }
 
     override fun performClick(): Boolean {
@@ -231,5 +275,6 @@ class MallMapView @JvmOverloads constructor(
 
     companion object {
         private const val GRID_STEP = 200f
+        private const val SNAP_BACK_DURATION_MS = 280L
     }
 }
