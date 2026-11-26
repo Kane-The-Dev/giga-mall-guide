@@ -52,3 +52,16 @@ app/src/main/java/com/example/gigamallguide/
 - **Kiểm tra**:
   - Rà soát và chú thích lại để mã nguồn sạch và dễ nắm logic.
   - Chạy biên dịch thành công và kiểm tra trực tiếp thao tác kéo, zoom trên điện thoại.
+
+### 2. Thiết kế mô hình dữ liệu gian hàng (Booth)
+
+- **Công cụ**: Google Antigravity
+- **Nội dung prompt**:
+  > Tôi cần bạn thiết kế một class để lưu lại gian hàng, gồm tên, tầng, sơ đồ bound, giới thiệu, và những thứ khác mà bạn nghĩ là cần thiết trong phạm vi đồ án này.
+  > Sau đó vào trang chủ của GigaMall Thủ Đức lấy data public và đánh giá đề xuất class như này là hợp lý chưa, có bao nhiêu trường thật sự cần thiết?
+- **Phạm vi chỉnh sửa**:
+  - Tạo mới: `BoothColors.kt`
+  - Chỉnh sửa: `Booth.kt`, `MockMallRepository.kt`, `MallMapView.kt`, `MainActivity.kt`
+- **Kiểm tra**:
+  - Rà soát và tinh chỉnh cấu trúc dữ liệu: chuyển `floor` và `zone` sang `enum class`, tách bảng màu hiển thị sang `BoothColors.kt`, thêm `isInteractiveStore` để phân biệt tiện ích và `keywords` phục vụ tìm kiếm.
+  - Biên dịch thành công bằng `./gradlew assembleDebug` và kiểm tra hiển thị đa giác bằng `Path` dựng sẵn trên `Canvas`.

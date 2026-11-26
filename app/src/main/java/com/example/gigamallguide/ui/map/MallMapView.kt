@@ -5,12 +5,14 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
 import com.example.gigamallguide.data.MockMallRepository
 import com.example.gigamallguide.model.Booth
@@ -29,8 +31,16 @@ class MallMapView @JvmOverloads constructor(
     )
 
     private var booths: List<Booth> = emptyList()
+    private var boothPaths: List<Path> = emptyList()
+    private var selectedBoothId: String? = null
 
+    var onBoothSelected: ((Booth?) -> Unit)? = null
+
+    private val touchSlopSq = ViewConfiguration.get(context).scaledTouchSlop.let { it * it }
     private var activePointerId = MotionEvent.INVALID_POINTER_ID
+    private var downTouchX = 0f
+    private var downTouchY = 0f
+    private var isTapCandidate = false
     private var lastTouchX = 0f
     private var lastTouchY = 0f
 
@@ -110,6 +120,20 @@ class MallMapView @JvmOverloads constructor(
         strokeWidth = 5f
     }
 
+    private val selectedHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#382563EB")
+        style = Paint.Style.STROKE
+        strokeWidth = 22f
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    private val selectedBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#1D4ED8")
+        style = Paint.Style.STROKE
+        strokeWidth = 10f
+        strokeJoin = Paint.Join.ROUND
+    }
+
     private val boothLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#1E293B")
         textSize = 42f
@@ -119,6 +143,23 @@ class MallMapView @JvmOverloads constructor(
 
     fun setBooths(items: List<Booth>) {
         booths = items
+        // Pre-build Path per booth once so onDraw() does zero allocations.
+        boothPaths = items.map { booth ->
+            Path().apply {
+                val pts = booth.polygon
+                moveTo(pts[0].x, pts[0].y)
+                for (i in 1 until pts.size) {
+                    lineTo(pts[i].x, pts[i].y)
+                }
+                close()
+            }
+        }
+        invalidate()
+    }
+
+    fun setSelectedBoothId(boothId: String?) {
+        if (selectedBoothId == boothId) return
+        selectedBoothId = boothId
         invalidate()
     }
 
@@ -160,17 +201,49 @@ class MallMapView @JvmOverloads constructor(
 
     private fun drawBooths(canvas: Canvas) {
         val textOffsetY = -(boothLabelPaint.descent() + boothLabelPaint.ascent()) / 2f
+        var selectedIndex = -1
+
         for (i in booths.indices) {
             val booth = booths[i]
-            canvas.drawRect(booth.bounds, boothFillPaint)
-            canvas.drawRect(booth.bounds, boothBorderPaint)
-            canvas.drawText(
-                booth.label,
-                booth.bounds.centerX(),
-                booth.bounds.centerY() + textOffsetY,
-                boothLabelPaint
-            )
+            if (booth.id == selectedBoothId) {
+                selectedIndex = i
+                continue
+            }
+            drawSingleBooth(canvas, booth, boothPaths[i], textOffsetY, isSelected = false)
         }
+
+        // Draw selected booth last so its highlight border sits cleanly on top.
+        if (selectedIndex != -1) {
+            drawSingleBooth(canvas, booths[selectedIndex], boothPaths[selectedIndex], textOffsetY, isSelected = true)
+        }
+    }
+
+    private fun drawSingleBooth(
+        canvas: Canvas,
+        booth: Booth,
+        path: Path,
+        textOffsetY: Float,
+        isSelected: Boolean
+    ) {
+        val palette = BoothColors.paletteOf(booth.category)
+        boothFillPaint.color = palette.fill
+
+        if (isSelected) {
+            canvas.drawPath(path, selectedHaloPaint)
+            canvas.drawPath(path, boothFillPaint)
+            canvas.drawPath(path, selectedBorderPaint)
+        } else {
+            boothBorderPaint.color = palette.stroke
+            canvas.drawPath(path, boothFillPaint)
+            canvas.drawPath(path, boothBorderPaint)
+        }
+
+        canvas.drawText(
+            booth.code,
+            booth.labelPoint.x,
+            booth.labelPoint.y + textOffsetY,
+            boothLabelPaint
+        )
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -180,8 +253,15 @@ class MallMapView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 cancelSnapBack()
                 activePointerId = event.getPointerId(0)
+                downTouchX = event.x
+                downTouchY = event.y
                 lastTouchX = event.x
                 lastTouchY = event.y
+                isTapCandidate = true
+            }
+
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                isTapCandidate = false
             }
 
             MotionEvent.ACTION_MOVE -> {
@@ -190,13 +270,25 @@ class MallMapView @JvmOverloads constructor(
                     val x = event.getX(pointerIndex)
                     val y = event.getY(pointerIndex)
 
-                    if (!scaleGestureDetector.isInProgress && !isScaling) {
-                        viewport.panBy(x - lastTouchX, y - lastTouchY)
-                        invalidate()
+                    if (isTapCandidate) {
+                        val movedX = x - downTouchX
+                        val movedY = y - downTouchY
+                        if (movedX * movedX + movedY * movedY > touchSlopSq) {
+                            isTapCandidate = false
+                            lastTouchX = x
+                            lastTouchY = y
+                        }
                     }
 
-                    lastTouchX = x
-                    lastTouchY = y
+                    if (!isTapCandidate && !scaleGestureDetector.isInProgress && !isScaling) {
+                        viewport.panBy(x - lastTouchX, y - lastTouchY)
+                        invalidate()
+                        lastTouchX = x
+                        lastTouchY = y
+                    } else if (scaleGestureDetector.isInProgress || isScaling) {
+                        lastTouchX = x
+                        lastTouchY = y
+                    }
                 }
             }
 
@@ -219,8 +311,12 @@ class MallMapView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_UP -> {
+                if (isTapCandidate) {
+                    handleTap(event.x, event.y)
+                }
                 activePointerId = MotionEvent.INVALID_POINTER_ID
                 isScaling = false
+                isTapCandidate = false
                 snapBackToBounds()
                 performClick()
             }
@@ -228,10 +324,40 @@ class MallMapView @JvmOverloads constructor(
             MotionEvent.ACTION_CANCEL -> {
                 activePointerId = MotionEvent.INVALID_POINTER_ID
                 isScaling = false
+                isTapCandidate = false
                 snapBackToBounds()
             }
         }
         return true
+    }
+
+    // Convert screen tap to world coordinates and run two-pass polygon hit-testing.
+    private fun handleTap(screenX: Float, screenY: Float) {
+        if (!viewport.isInitialized) return
+        val worldX = viewport.screenToWorldX(screenX)
+        val worldY = viewport.screenToWorldY(screenY)
+
+        val tappedBooth = findBoothAt(worldX, worldY)
+        val nextSelection = if (tappedBooth != null && tappedBooth.id == selectedBoothId) null else tappedBooth
+
+        selectedBoothId = nextSelection?.id
+        invalidate()
+        onBoothSelected?.invoke(nextSelection)
+    }
+
+    private fun findBoothAt(worldX: Float, worldY: Float): Booth? {
+        for (i in booths.indices.reversed()) {
+            if (booths[i].contains(worldX, worldY, edgeTolerance = 0f)) {
+                return booths[i]
+            }
+        }
+        // Fallback pass for taps landing directly on the outer border stroke.
+        for (i in booths.indices.reversed()) {
+            if (booths[i].contains(worldX, worldY, edgeTolerance = BORDER_HIT_TOLERANCE)) {
+                return booths[i]
+            }
+        }
+        return null
     }
 
     // Spring back smoothly to the nearest border if released while overscrolled.
@@ -275,6 +401,7 @@ class MallMapView @JvmOverloads constructor(
 
     companion object {
         private const val GRID_STEP = 200f
-        private const val SNAP_BACK_DURATION_MS = 280L
+        private const val SNAP_BACK_DURATION_MS = 350L
+        private const val BORDER_HIT_TOLERANCE = 3f
     }
 }

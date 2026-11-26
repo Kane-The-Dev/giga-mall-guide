@@ -2,4 +2,10 @@
     <string name="app_name">GigaMallGuide</string>
     <string name="cd_floor_down">Floor down</string>
     <string name="cd_floor_up">Floor up</string>
+    <string name="cd_close_sheet">Close booth details</string>
+    <string name="label_opening_hours">Giờ mở cửa</string>
+    <string name="label_location">Vị trí</string>
+    <string name="label_description">Giới thiệu</string>
+    <string name="label_keywords">Từ khóa</string>
+    <string name="hint_expand_details">Kéo lên để xem chi tiết</string>
 </resources>
