@@ -2,10 +2,13 @@ package com.example.gigamallguide
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +17,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.gigamallguide.data.MockMallRepository
 import com.example.gigamallguide.model.Booth
+import com.example.gigamallguide.model.BoothCategory
 import com.example.gigamallguide.model.BoothStatus
 import com.example.gigamallguide.model.MallFloor
 import com.example.gigamallguide.ui.map.BoothColors
@@ -30,6 +34,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var spinnerFloor: Spinner
     private lateinit var btnFloorDown: ImageButton
     private lateinit var btnFloorUp: ImageButton
+
+    private lateinit var legendHeader: View
+    private lateinit var legendContent: View
+    private lateinit var legendScrollView: View
+    private lateinit var legendItemsContainer: LinearLayout
+    private lateinit var ivLegendChevron: ImageView
+    private var isLegendExpanded = false
 
     private lateinit var boothBottomSheet: View
     private lateinit var sheetHeader: View
@@ -63,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         bindViews()
+        setupLegend()
         setupFloorSwitcher()
         setupBottomSheet()
         setupMap()
@@ -75,6 +87,12 @@ class MainActivity : AppCompatActivity() {
         spinnerFloor = findViewById(R.id.spinnerFloor)
         btnFloorDown = findViewById(R.id.btnFloorDown)
         btnFloorUp = findViewById(R.id.btnFloorUp)
+
+        legendHeader = findViewById(R.id.legendHeader)
+        legendContent = findViewById(R.id.legendContent)
+        legendScrollView = findViewById(R.id.legendScrollView)
+        legendItemsContainer = findViewById(R.id.legendItemsContainer)
+        ivLegendChevron = findViewById(R.id.ivLegendChevron)
 
         boothBottomSheet = findViewById(R.id.boothBottomSheet)
         sheetHeader = findViewById(R.id.sheetHeader)
@@ -90,6 +108,92 @@ class MainActivity : AppCompatActivity() {
         tvKeywordsLabel = findViewById(R.id.tvKeywordsLabel)
         tvBoothKeywords = findViewById(R.id.tvBoothKeywords)
         btnCloseSheet = findViewById(R.id.btnCloseSheet)
+    }
+
+    // Populate floating legend dynamically from BoothColors so map and legend stay in sync.
+    private fun setupLegend() {
+        val inflater = LayoutInflater.from(this)
+        val density = resources.displayMetrics.density
+
+        fun addSwatchRow(label: String, fill: Int, stroke: Int, iconRes: Int? = null, isCircle: Boolean = false) {
+            val row = inflater.inflate(R.layout.item_legend_entry, legendItemsContainer, false)
+            val card = row.findViewById<MaterialCardView>(R.id.legendSwatchCard)
+            val icon = row.findViewById<ImageView>(R.id.legendSwatchIcon)
+            val text = row.findViewById<TextView>(R.id.legendItemLabel)
+
+            card.setCardBackgroundColor(fill)
+            card.strokeColor = stroke
+            card.radius = if (isCircle) 7.5f * density else 4f * density
+            if (iconRes != null) {
+                icon.setImageResource(iconRes)
+                icon.visibility = View.VISIBLE
+            }
+            text.text = label
+            legendItemsContainer.addView(row)
+        }
+
+        for (category in BoothCategory.entries) {
+            val palette = BoothColors.paletteOf(category)
+            addSwatchRow(category.displayName, palette.fill, palette.stroke)
+        }
+        val cs = BoothColors.comingSoon
+        addSwatchRow(getString(R.string.label_legend_coming_soon), cs.fill, cs.stroke)
+
+        val divider = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                (152f * density).toInt(),
+                (1f * density).toInt().coerceAtLeast(1)
+            ).apply {
+                topMargin = (5f * density).toInt()
+                bottomMargin = (5f * density).toInt()
+            }
+            setBackgroundColor(Color.parseColor("#E2E8F0"))
+        }
+        legendItemsContainer.addView(divider)
+
+        addSwatchRow(
+            getString(R.string.label_legend_elevator),
+            BoothColors.elevatorBadgeColor,
+            Color.WHITE,
+            R.drawable.ic_facility_elevator,
+            isCircle = true
+        )
+        addSwatchRow(
+            getString(R.string.label_legend_escalator),
+            BoothColors.escalatorBadgeColor,
+            Color.WHITE,
+            R.drawable.ic_facility_escalator,
+            isCircle = true
+        )
+        addSwatchRow(
+            getString(R.string.label_legend_toilet),
+            BoothColors.toiletBadgeColor,
+            Color.WHITE,
+            R.drawable.ic_facility_toilet,
+            isCircle = true
+        )
+        addSwatchRow(
+            getString(R.string.label_legend_exit),
+            BoothColors.exitBadgeColor,
+            Color.WHITE,
+            R.drawable.ic_facility_exit,
+            isCircle = true
+        )
+
+        legendHeader.setOnClickListener {
+            isLegendExpanded = !isLegendExpanded
+            legendContent.visibility = if (isLegendExpanded) View.VISIBLE else View.GONE
+            ivLegendChevron.animate().rotation(if (isLegendExpanded) 180f else 0f).setDuration(180L).start()
+            if (isLegendExpanded) {
+                legendScrollView.post {
+                    val maxH = (resources.displayMetrics.heightPixels * 0.36f).toInt()
+                    val desiredH = legendItemsContainer.height
+                    val lp = legendScrollView.layoutParams
+                    lp.height = if (desiredH > maxH) maxH else LinearLayout.LayoutParams.WRAP_CONTENT
+                    legendScrollView.layoutParams = lp
+                }
+            }
+        }
     }
 
     private fun setupFloorSwitcher() {
@@ -162,7 +266,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupMap() {
         val defaultFloor = floors[currentFloorIndex]
-        mallMapView.setFloors(MockMallRepository.getAllFloorMaps(), initialFloor = defaultFloor)
+        mallMapView.setFloors(MockMallRepository.getAllFloorMaps(this), initialFloor = defaultFloor)
         syncFloorUi(defaultFloor)
 
         mallMapView.onBoothSelected = { booth ->
@@ -182,7 +286,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindBoothInfo(booth: Booth) {
-        val palette = BoothColors.paletteOf(booth.category)
+        val palette = BoothColors.paletteOf(booth)
         cardBoothCode.setCardBackgroundColor(palette.fill)
         cardBoothCode.strokeColor = palette.stroke
         tvBoothCode.text = booth.code

@@ -3,6 +3,13 @@
     <string name="cd_floor_down">Floor down</string>
     <string name="cd_floor_up">Floor up</string>
     <string name="cd_close_sheet">Close booth details</string>
+    <string name="cd_toggle_legend">Toggle map legend</string>
+    <string name="label_legend">Chú thích</string>
+    <string name="label_legend_coming_soon">Sắp khai trương</string>
+    <string name="label_legend_elevator">Thang máy</string>
+    <string name="label_legend_escalator">Thang cuốn</string>
+    <string name="label_legend_toilet">Nhà vệ sinh</string>
+    <string name="label_legend_exit">Lối thoát hiểm</string>
     <string name="label_opening_hours">Giờ mở cửa</string>
     <string name="label_location">Vị trí</string>
     <string name="label_description">Giới thiệu</string>

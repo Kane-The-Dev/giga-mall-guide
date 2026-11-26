@@ -66,8 +66,8 @@ class MapViewport(
         val usableH = (height - paddingPx * 2f).coerceAtLeast(1f)
         val fitScale = minOf(usableW / worldWidth, usableH / referenceFloorHeight)
 
-        minScale = fitScale * 0.45f
-        maxScale = fitScale * 6.0f
+        minScale = fitScale * MIN_SCALE_MULTIPLIER
+        maxScale = fitScale * MAX_SCALE_MULTIPLIER
 
         if (!isInitialized) {
             scale = fitScale
@@ -186,6 +186,8 @@ class MapViewport(
     fun worldToScreenY(worldY: Float): Float = worldY * scale + offsetY
 
     companion object {
+        private const val MIN_SCALE_MULTIPLIER = 0.45f
+        private const val MAX_SCALE_MULTIPLIER = 14.0f
         private const val MAX_OVERSCROLL_RATIO = 0.30f
         private const val ELASTIC_DAMPING = 0.6f
     }

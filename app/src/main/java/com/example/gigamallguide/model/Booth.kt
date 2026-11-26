@@ -8,8 +8,9 @@ data class MapPoint(
     val y: Float
 )
 
-// Fixed floor definitions matching GigaMall levels.
+// Fixed floor definitions matching GigaMall levels (B2 to L8).
 enum class MallFloor(val code: String, val title: String) {
+    B2("B2", "Tầng hầm B2"),
     B1("B1", "Tầng hầm B1"),
     L1("L1", "Tầng 1"),
     L2("L2", "Tầng 2"),
@@ -17,7 +18,8 @@ enum class MallFloor(val code: String, val title: String) {
     L4("L4", "Tầng 4"),
     L5("L5", "Tầng 5"),
     L6("L6", "Tầng 6"),
-    L7("L7", "Tầng 7")
+    L7("L7", "Tầng 7"),
+    L8("L8", "Tầng 8")
 }
 
 // Physical zones on each floor map.
@@ -31,13 +33,12 @@ enum class FloorZone(val code: String, val title: String) {
 
 // Store category used for filtering, grouping, and UI styling.
 enum class BoothCategory(val displayName: String) {
-    FASHION("Thời trang"),
+    FASHION("Thời trang & Mỹ phẩm"),
     FOOD("Ẩm thực"),
+    SUPERMARKET("Siêu thị"),
     TECH("Công nghệ"),
     ENTERTAINMENT("Giải trí"),
-    BEAUTY("Mỹ phẩm"),
-    SUPERMARKET("Siêu thị"),
-    UTILITY("Tiện ích")
+    UTILITY("Khu vực khác")
 }
 
 // Operational status of a booth (interactive states live in ViewModel).
@@ -47,11 +48,13 @@ enum class BoothStatus(val displayName: String) {
     MAINTENANCE("Đang bảo trì")
 }
 
-// Floor container holding its own dimensions and booths in floor-local coordinates.
+// Floor container holding its dimensions, outline, architecture layers, and booths in local coordinates.
 data class FloorMap(
     val floor: MallFloor,
     val width: Float,
     val height: Float,
+    val outline: List<MapPoint> = emptyList(),
+    val architecture: FloorArchitecture = FloorArchitecture(),
     val booths: List<Booth>
 )
 

@@ -8,18 +8,27 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
+import androidx.core.content.ContextCompat
+import com.example.gigamallguide.R
+import com.example.gigamallguide.model.ArchPolyline
 import com.example.gigamallguide.model.Booth
+import com.example.gigamallguide.model.FacilityMarker
+import com.example.gigamallguide.model.FacilityMarkerType
 import com.example.gigamallguide.model.FloorMap
 import com.example.gigamallguide.model.MallFloor
+import com.example.gigamallguide.model.MapAnnotation
+import com.example.gigamallguide.model.MapPoint
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 
 // Single-Canvas map view stacking all mall floors vertically with elastic pan and zoom.
 class MallMapView @JvmOverloads constructor(
@@ -36,9 +45,20 @@ class MallMapView @JvmOverloads constructor(
         val originY: Float,
         val width: Float,
         val height: Float,
-        val localRect: RectF,
+        val extraTop: Float,
+        val extraBottom: Float,
+        val outlinePath: Path,
+        val outerRoadsPath: Path,
+        val voidsPath: Path,
+        val roomsPath: Path,
+        val wallsPath: Path,
+        val detailsPath: Path,
+        val markers: List<FacilityMarker>,
+        val annotations: List<MapAnnotation>,
         val booths: List<Booth>,
-        val boothPaths: List<Path>
+        val boothPaths: List<Path>,
+        val boothLabelSizes: FloatArray,
+        val boothLabelVertical: BooleanArray
     ) {
         val centerY: Float get() = originY + height / 2f
     }
@@ -109,10 +129,79 @@ class MallMapView @JvmOverloads constructor(
     }
 
     private val floorBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#CBD5E1")
+        color = Color.parseColor("#475569")
         style = Paint.Style.STROKE
-        strokeWidth = 6f
+        strokeWidth = 4.5f
+        strokeJoin = Paint.Join.ROUND
     }
+
+    private val outerRoadPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#B8C4D4")
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+        strokeJoin = Paint.Join.ROUND
+        strokeCap = Paint.Cap.ROUND
+    }
+
+    private val voidFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#E6ECF2")
+        style = Paint.Style.FILL
+    }
+
+    private val roomFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#F1F5F9")
+        style = Paint.Style.FILL
+    }
+
+    private val archWallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#64748B")
+        style = Paint.Style.STROKE
+        strokeWidth = 2.2f
+        strokeJoin = Paint.Join.ROUND
+        strokeCap = Paint.Cap.ROUND
+    }
+
+    private val archDetailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#94A3B8")
+        style = Paint.Style.STROKE
+        strokeWidth = 1.2f
+        strokeJoin = Paint.Join.ROUND
+        strokeCap = Paint.Cap.ROUND
+    }
+
+    private val roadLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#64748B")
+        textSize = 24f
+        textAlign = Paint.Align.LEFT
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+
+    private val gateLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#475569")
+        textSize = 20f
+        textAlign = Paint.Align.LEFT
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+
+    private val markerBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+
+    private val markerRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = 2.8f
+    }
+
+    private val exitColor = BoothColors.exitBadgeColor
+    private val toiletColor = BoothColors.toiletBadgeColor
+    private val elevatorColor = BoothColors.elevatorBadgeColor
+    private val escalatorColor = BoothColors.escalatorBadgeColor
+
+    private val elevatorIcon: Drawable? = ContextCompat.getDrawable(context, R.drawable.ic_facility_elevator)?.mutate()
+    private val escalatorIcon: Drawable? = ContextCompat.getDrawable(context, R.drawable.ic_facility_escalator)?.mutate()
+    private val toiletIcon: Drawable? = ContextCompat.getDrawable(context, R.drawable.ic_facility_toilet)?.mutate()
+    private val exitIcon: Drawable? = ContextCompat.getDrawable(context, R.drawable.ic_facility_exit)?.mutate()
 
     private val floorHeaderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#64748B")
@@ -122,9 +211,9 @@ class MallMapView @JvmOverloads constructor(
     }
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#E2E8F0")
+        color = Color.parseColor("#EDF2F7")
         style = Paint.Style.STROKE
-        strokeWidth = 2f
+        strokeWidth = 1.5f
     }
 
     private val boothFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -133,45 +222,81 @@ class MallMapView @JvmOverloads constructor(
 
     private val boothBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 5f
+        strokeWidth = 2.5f
+        strokeJoin = Paint.Join.ROUND
     }
 
     private val selectedHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#382563EB")
         style = Paint.Style.STROKE
-        strokeWidth = 22f
+        strokeWidth = 11f
         strokeJoin = Paint.Join.ROUND
     }
 
     private val selectedBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#1D4ED8")
         style = Paint.Style.STROKE
-        strokeWidth = 10f
+        strokeWidth = 5f
         strokeJoin = Paint.Join.ROUND
     }
 
     private val boothLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#1E293B")
-        textSize = 42f
+        textSize = 20f
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
 
-    // Stack all floors vertically from highest (L7 at top) down to lowest (B1 at bottom).
+    // Stack all floors vertically from highest (L8 at top) down to lowest (B2 at bottom).
     fun setFloors(floors: List<FloorMap>, initialFloor: MallFloor = MallFloor.L1) {
         if (floors.isEmpty()) return
 
         val orderedTopToBottom = floors.sortedByDescending { it.floor.ordinal }
-        val maxWidth = orderedTopToBottom.maxOf { it.width }
+        val maxBuildingWidth = orderedTopToBottom.maxOf { it.width }
         val refHeight = orderedTopToBottom.firstOrNull { it.floor == initialFloor }?.height
             ?: orderedTopToBottom.first().height
 
+        var maxExtraLeft = 0f
+        var maxExtraRight = 0f
+        val margins = ArrayList<FloatArray>(orderedTopToBottom.size)
+        for (i in orderedTopToBottom.indices) {
+            val m = computeOuterMargins(orderedTopToBottom[i])
+            margins.add(m)
+            maxExtraLeft = max(maxExtraLeft, m[0])
+            maxExtraRight = max(maxExtraRight, m[2])
+        }
+
+        val worldWidth = maxExtraLeft + maxBuildingWidth + maxExtraRight
         var cursorY = FLOOR_HEADER_SPACE
         val blocks = ArrayList<FloorRenderBlock>(orderedTopToBottom.size)
         for (i in orderedTopToBottom.indices) {
             val floorMap = orderedTopToBottom[i]
-            val originX = (maxWidth - floorMap.width) / 2f
-            val paths = floorMap.booths.map { buildBoothPath(it) }
+            val extraTop = margins[i][1]
+            val extraBottom = margins[i][3]
+            val arch = floorMap.architecture
+
+            cursorY += extraTop
+            val originX = maxExtraLeft + (maxBuildingWidth - floorMap.width) / 2f
+            val outlinePath = if (floorMap.outline.size >= 3) {
+                buildPolygonPath(floorMap.outline)
+            } else {
+                Path().apply { addRect(0f, 0f, floorMap.width, floorMap.height, Path.Direction.CW) }
+            }
+            val paths = floorMap.booths.map { buildPolygonPath(it.polygon) }
+            val labelSizes = FloatArray(floorMap.booths.size)
+            val labelVertical = BooleanArray(floorMap.booths.size)
+            for (b in floorMap.booths.indices) {
+                val booth = floorMap.booths[b]
+                val horizSize = computeSafeLabelSize(booth, rotated = false)
+                val vertSize = computeSafeLabelSize(booth, rotated = true)
+                if (vertSize > horizSize * VERTICAL_LABEL_GAIN && horizSize < VERTICAL_LABEL_THRESHOLD) {
+                    labelSizes[b] = vertSize
+                    labelVertical[b] = true
+                } else {
+                    labelSizes[b] = horizSize
+                    labelVertical[b] = false
+                }
+            }
             blocks.add(
                 FloorRenderBlock(
                     floor = floorMap.floor,
@@ -180,12 +305,23 @@ class MallMapView @JvmOverloads constructor(
                     originY = cursorY,
                     width = floorMap.width,
                     height = floorMap.height,
-                    localRect = RectF(0f, 0f, floorMap.width, floorMap.height),
+                    extraTop = extraTop,
+                    extraBottom = extraBottom,
+                    outlinePath = outlinePath,
+                    outerRoadsPath = buildPolylinesPath(arch.outerRoads),
+                    voidsPath = buildPolygonGroupPath(arch.voids),
+                    roomsPath = buildPolygonGroupPath(arch.rooms),
+                    wallsPath = buildPolylinesPath(arch.walls),
+                    detailsPath = buildPolylinesPath(arch.details),
+                    markers = arch.markers,
+                    annotations = arch.annotations,
                     booths = floorMap.booths,
-                    boothPaths = paths
+                    boothPaths = paths,
+                    boothLabelSizes = labelSizes,
+                    boothLabelVertical = labelVertical
                 )
             )
-            cursorY += floorMap.height + FLOOR_GAP
+            cursorY += floorMap.height + extraBottom + FLOOR_GAP
         }
 
         floorBlocks = blocks
@@ -194,7 +330,7 @@ class MallMapView @JvmOverloads constructor(
         val initialCenterY = findBlock(initialFloor)?.centerY ?: (totalHeight / 2f)
 
         viewport.setWorldBounds(
-            width = maxWidth,
+            width = worldWidth,
             height = totalHeight,
             singleFloorHeight = refHeight,
             initialFocusY = initialCenterY
@@ -261,7 +397,9 @@ class MallMapView @JvmOverloads constructor(
         // Draw only floors intersecting the visible screen range.
         for (i in floorBlocks.indices) {
             val block = floorBlocks[i]
-            if (block.originY + block.height < visibleTopWorldY || block.originY - FLOOR_HEADER_SPACE > visibleBottomWorldY) {
+            if (block.originY + block.height + block.extraBottom < visibleTopWorldY ||
+                block.originY - block.extraTop - FLOOR_HEADER_SPACE > visibleBottomWorldY
+            ) {
                 continue
             }
             drawFloorBlock(canvas, block)
@@ -273,20 +411,109 @@ class MallMapView @JvmOverloads constructor(
     private fun drawFloorBlock(canvas: Canvas, block: FloorRenderBlock) {
         canvas.drawText(
             block.headerLabel,
-            block.originX,
-            block.originY - FLOOR_LABEL_OFFSET_Y,
+            block.originX + 40f,
+            block.originY - block.extraTop - FLOOR_LABEL_OFFSET_Y,
             floorHeaderPaint
         )
 
         canvas.save()
         canvas.translate(block.originX, block.originY)
 
-        canvas.drawRect(block.localRect, floorFillPaint)
+        // Draw L1 surrounding streets and entrance annotations outside the building outline.
+        if (!block.outerRoadsPath.isEmpty) {
+            canvas.drawPath(block.outerRoadsPath, outerRoadPaint)
+        }
+        if (block.annotations.isNotEmpty()) {
+            drawAnnotations(canvas, block.annotations)
+        }
+
+        canvas.drawPath(block.outlinePath, floorFillPaint)
+
+        // Clip floor grid, voids, utility room fills, and booths inside the building outline.
+        canvas.save()
+        canvas.clipPath(block.outlinePath)
         drawGrid(canvas, block.width, block.height)
-        canvas.drawRect(block.localRect, floorBorderPaint)
-        drawBooths(canvas, block)
+        if (!block.voidsPath.isEmpty) {
+            canvas.drawPath(block.voidsPath, voidFillPaint)
+        }
+        if (!block.roomsPath.isEmpty) {
+            canvas.drawPath(block.roomsPath, roomFillPaint)
+        }
+        val selectedIndex = drawBooths(canvas, block)
+        canvas.restore()
+
+        // Draw crisp architectural walls, escalators, and outer building envelope.
+        if (!block.wallsPath.isEmpty) {
+            canvas.drawPath(block.wallsPath, archWallPaint)
+        }
+        if (!block.detailsPath.isEmpty) {
+            canvas.drawPath(block.detailsPath, archDetailPaint)
+        }
+        canvas.drawPath(block.outlinePath, floorBorderPaint)
+
+        // Highlight only the selected booth's border so nested booths stay unobstructed.
+        if (selectedIndex != -1) {
+            val selectedPath = block.boothPaths[selectedIndex]
+            canvas.save()
+            canvas.clipPath(block.outlinePath)
+            canvas.drawPath(selectedPath, selectedHaloPaint)
+            canvas.drawPath(selectedPath, selectedBorderPaint)
+            canvas.restore()
+        }
+
+        if (block.markers.isNotEmpty()) {
+            drawMarkers(canvas, block.markers)
+        }
 
         canvas.restore()
+    }
+
+    private fun drawAnnotations(canvas: Canvas, annotations: List<MapAnnotation>) {
+        for (i in annotations.indices) {
+            val item = annotations[i]
+            val paint = if (item.text.startsWith("Cổng")) gateLabelPaint else roadLabelPaint
+            canvas.save()
+            canvas.translate(item.x, item.y)
+            if (item.angle != 0f) {
+                canvas.rotate(item.angle)
+            }
+            canvas.drawText(item.text, 0f, 0f, paint)
+            canvas.restore()
+        }
+    }
+
+    private fun drawMarkers(canvas: Canvas, markers: List<FacilityMarker>) {
+        val r = MARKER_RADIUS
+        val iconHalf = MARKER_ICON_HALF
+        for (i in markers.indices) {
+            val m = markers[i]
+            val icon = when (m.type) {
+                FacilityMarkerType.EXIT -> {
+                    markerBgPaint.color = exitColor
+                    exitIcon
+                }
+                FacilityMarkerType.TOILET -> {
+                    markerBgPaint.color = toiletColor
+                    toiletIcon
+                }
+                FacilityMarkerType.ELEVATOR -> {
+                    markerBgPaint.color = elevatorColor
+                    elevatorIcon
+                }
+                FacilityMarkerType.ESCALATOR -> {
+                    markerBgPaint.color = escalatorColor
+                    escalatorIcon
+                }
+            }
+            canvas.drawCircle(m.x, m.y, r, markerBgPaint)
+            canvas.drawCircle(m.x, m.y, r, markerRingPaint)
+            if (icon != null) {
+                val cx = m.x.toInt()
+                val cy = m.y.toInt()
+                icon.setBounds(cx - iconHalf, cy - iconHalf, cx + iconHalf, cy + iconHalf)
+                icon.draw(canvas)
+            }
+        }
     }
 
     private fun drawGrid(canvas: Canvas, width: Float, height: Float) {
@@ -302,53 +529,51 @@ class MallMapView @JvmOverloads constructor(
         }
     }
 
-    private fun drawBooths(canvas: Canvas, block: FloorRenderBlock) {
-        val textOffsetY = -(boothLabelPaint.descent() + boothLabelPaint.ascent()) / 2f
+    private fun drawBooths(canvas: Canvas, block: FloorRenderBlock): Int {
         val booths = block.booths
         val paths = block.boothPaths
+        val labelSizes = block.boothLabelSizes
+        val labelVertical = block.boothLabelVertical
         var selectedIndex = -1
 
         for (i in booths.indices) {
             val booth = booths[i]
             if (booth.id == selectedBoothId) {
                 selectedIndex = i
-                continue
             }
-            drawSingleBooth(canvas, booth, paths[i], textOffsetY, isSelected = false)
+            drawSingleBooth(canvas, booth, paths[i], labelSizes[i], labelVertical[i])
         }
-
-        // Draw selected booth last so its highlight border sits cleanly on top.
-        if (selectedIndex != -1) {
-            drawSingleBooth(canvas, booths[selectedIndex], paths[selectedIndex], textOffsetY, isSelected = true)
-        }
+        return selectedIndex
     }
 
     private fun drawSingleBooth(
         canvas: Canvas,
         booth: Booth,
         path: Path,
-        textOffsetY: Float,
-        isSelected: Boolean
+        labelSize: Float,
+        isVertical: Boolean
     ) {
-        val palette = BoothColors.paletteOf(booth.category)
+        val palette = BoothColors.paletteOf(booth)
         boothFillPaint.color = palette.fill
+        boothBorderPaint.color = palette.stroke
+        canvas.drawPath(path, boothFillPaint)
+        canvas.drawPath(path, boothBorderPaint)
 
-        if (isSelected) {
-            canvas.drawPath(path, selectedHaloPaint)
-            canvas.drawPath(path, boothFillPaint)
-            canvas.drawPath(path, selectedBorderPaint)
-        } else {
-            boothBorderPaint.color = palette.stroke
-            canvas.drawPath(path, boothFillPaint)
-            canvas.drawPath(path, boothBorderPaint)
+        // Draw pre-fitted booth code strictly inside the polygon (horizontal or vertical).
+        if (labelSize > 0f) {
+            boothLabelPaint.textSize = labelSize
+            val textOffsetY = -(boothLabelPaint.descent() + boothLabelPaint.ascent()) / 2f
+            val lx = booth.labelPoint.x
+            val ly = booth.labelPoint.y
+            if (isVertical) {
+                canvas.save()
+                canvas.rotate(-90f, lx, ly)
+                canvas.drawText(booth.code, lx, ly + textOffsetY, boothLabelPaint)
+                canvas.restore()
+            } else {
+                canvas.drawText(booth.code, lx, ly + textOffsetY, boothLabelPaint)
+            }
         }
-
-        canvas.drawText(
-            booth.code,
-            booth.labelPoint.x,
-            booth.labelPoint.y + textOffsetY,
-            boothLabelPaint
-        )
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -563,14 +788,128 @@ class MallMapView @JvmOverloads constructor(
         pendingScrollTargetY = null
     }
 
-    private fun buildBoothPath(booth: Booth): Path {
+    // Binary-search the largest font size whose measured box stays strictly inside the booth polygon.
+    private fun computeSafeLabelSize(booth: Booth, rotated: Boolean): Float {
+        val cx = booth.labelPoint.x
+        val cy = booth.labelPoint.y
+        if (!booth.contains(cx, cy, edgeTolerance = 0f)) return 0f
+
+        boothLabelPaint.textSize = MAX_LABEL_TEXT_SIZE
+        val baseWidth = boothLabelPaint.measureText(booth.code).coerceAtLeast(1f)
+        val baseHeight = (boothLabelPaint.descent() - boothLabelPaint.ascent()).coerceAtLeast(1f)
+
+        var lo = 0f
+        var hi = MAX_LABEL_TEXT_SIZE
+        for (step in 0 until 12) {
+            val mid = (lo + hi) * 0.5f
+            val ratio = mid / MAX_LABEL_TEXT_SIZE
+            val textHalfW = baseWidth * ratio * 0.5f * LABEL_FIT_MARGIN
+            val textHalfH = baseHeight * ratio * 0.5f * LABEL_FIT_MARGIN
+            val boxHalfW = if (rotated) textHalfH else textHalfW
+            val boxHalfH = if (rotated) textHalfW else textHalfH
+            if (isLabelBoxInside(booth, cx, cy, boxHalfW, boxHalfH)) {
+                lo = mid
+            } else {
+                hi = mid
+            }
+        }
+        return if (lo >= MIN_LABEL_TEXT_SIZE) lo else 0f
+    }
+
+    private fun isLabelBoxInside(
+        booth: Booth,
+        cx: Float,
+        cy: Float,
+        halfW: Float,
+        halfH: Float
+    ): Boolean {
+        val left = cx - halfW
+        val right = cx + halfW
+        val top = cy - halfH
+        val bottom = cy + halfH
+        return booth.contains(left, top, 0f) &&
+            booth.contains(right, top, 0f) &&
+            booth.contains(left, bottom, 0f) &&
+            booth.contains(right, bottom, 0f) &&
+            booth.contains(cx, top, 0f) &&
+            booth.contains(cx, bottom, 0f) &&
+            booth.contains(left, cy, 0f) &&
+            booth.contains(right, cy, 0f)
+    }
+
+    // Compute extra left, top, right, bottom margins needed for outdoor street geometry.
+    private fun computeOuterMargins(floorMap: FloorMap): FloatArray {
+        val roads = floorMap.architecture.outerRoads
+        val annotations = floorMap.architecture.annotations
+        if (roads.isEmpty() && annotations.isEmpty()) return floatArrayOf(0f, 0f, 0f, 0f)
+
+        var minX = 0f
+        var minY = 0f
+        var maxX = floorMap.width
+        var maxY = floorMap.height
+
+        for (i in roads.indices) {
+            val pts = roads[i].points
+            for (j in pts.indices) {
+                val p = pts[j]
+                minX = min(minX, p.x)
+                minY = min(minY, p.y)
+                maxX = max(maxX, p.x)
+                maxY = max(maxY, p.y)
+            }
+        }
+        for (i in annotations.indices) {
+            val a = annotations[i]
+            minX = min(minX, a.x - 40f)
+            minY = min(minY, a.y - 30f)
+            maxX = max(maxX, a.x + 60f)
+            maxY = max(maxY, a.y + 30f)
+        }
+
+        return floatArrayOf(
+            max(0f, -minX + 40f),
+            max(0f, -minY + 40f),
+            max(0f, maxX - floorMap.width + 40f),
+            max(0f, maxY - floorMap.height + 40f)
+        )
+    }
+
+    private fun buildPolygonPath(pts: List<MapPoint>): Path {
         return Path().apply {
-            val pts = booth.polygon
             moveTo(pts[0].x, pts[0].y)
             for (i in 1 until pts.size) {
                 lineTo(pts[i].x, pts[i].y)
             }
             close()
+        }
+    }
+
+    private fun buildPolygonGroupPath(polygons: List<List<MapPoint>>): Path {
+        return Path().apply {
+            for (i in polygons.indices) {
+                val pts = polygons[i]
+                if (pts.size < 3) continue
+                moveTo(pts[0].x, pts[0].y)
+                for (j in 1 until pts.size) {
+                    lineTo(pts[j].x, pts[j].y)
+                }
+                close()
+            }
+        }
+    }
+
+    private fun buildPolylinesPath(polylines: List<ArchPolyline>): Path {
+        return Path().apply {
+            for (i in polylines.indices) {
+                val poly = polylines[i]
+                val pts = poly.points
+                if (pts.size < 2) continue
+                moveTo(pts[0].x, pts[0].y)
+                for (j in 1 until pts.size) {
+                    lineTo(pts[j].x, pts[j].y)
+                }
+                if (poly.closed) close()
+            }
         }
     }
 
@@ -592,12 +931,19 @@ class MallMapView @JvmOverloads constructor(
     }
 
     companion object {
-        private const val GRID_STEP = 200f
+        private const val GRID_STEP = 100f
         private const val FLOOR_HEADER_SPACE = 80f
-        private const val FLOOR_GAP = 260f
+        private const val FLOOR_GAP = 180f
         private const val FLOOR_LABEL_OFFSET_Y = 24f
         private const val SNAP_BACK_DURATION_MS = 350L
         private const val FLOOR_SCROLL_DURATION_MS = 380L
         private const val BORDER_HIT_TOLERANCE = 3f
+        private const val MARKER_RADIUS = 15.6f
+        private const val MARKER_ICON_HALF = 10
+        private const val MAX_LABEL_TEXT_SIZE = 24f
+        private const val MIN_LABEL_TEXT_SIZE = 3.5f
+        private const val LABEL_FIT_MARGIN = 1.18f
+        private const val VERTICAL_LABEL_GAIN = 1.35f
+        private const val VERTICAL_LABEL_THRESHOLD = 12f
     }
 }

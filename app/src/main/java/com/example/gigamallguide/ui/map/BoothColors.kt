@@ -1,29 +1,40 @@
 package com.example.gigamallguide.ui.map
 
+import com.example.gigamallguide.model.Booth
 import com.example.gigamallguide.model.BoothCategory
+import com.example.gigamallguide.model.BoothStatus
 
-// UI-layer color palette mapped from booth categories (keeps model UI-agnostic).
+// UI-layer color palette mapped from booth categories and status (keeps model UI-agnostic).
 data class BoothPalette(
     val fill: Int,
     val stroke: Int
 )
 
 object BoothColors {
-    private val fashion = BoothPalette(0xFFE3F2FD.toInt(), 0xFF1E88E5.toInt())
-    private val food = BoothPalette(0xFFFFF3E0.toInt(), 0xFFFB8C00.toInt())
-    private val tech = BoothPalette(0xFFE8F5E9.toInt(), 0xFF43A047.toInt())
-    private val entertainment = BoothPalette(0xFFF3E5F5.toInt(), 0xFF8E24AA.toInt())
-    private val beauty = BoothPalette(0xFFFCE4EC.toInt(), 0xFFD81B60.toInt())
-    private val supermarket = BoothPalette(0xFFE0F7FA.toInt(), 0xFF00ACC1.toInt())
-    private val utility = BoothPalette(0xFFF1F5F9.toInt(), 0xFF64748B.toInt())
+    private val fashion = BoothPalette(0xFFFCE7F3.toInt(), 0xFFDB2777.toInt())
+    private val food = BoothPalette(0xFFFED7AA.toInt(), 0xFFEA580C.toInt())
+    private val supermarket = BoothPalette(0xFFDCFCE7.toInt(), 0xFF16A34A.toInt())
+    private val tech = BoothPalette(0xFFDBEAFE.toInt(), 0xFF2563EB.toInt())
+    private val entertainment = BoothPalette(0xFFF3E8FF.toInt(), 0xFF9333EA.toInt())
+    private val utility = BoothPalette(0xFFFEF9C3.toInt(), 0xFFCA8A04.toInt())
+
+    val comingSoon = BoothPalette(0xFFE5E7EB.toInt(), 0xFF9CA3AF.toInt())
+
+    val exitBadgeColor = 0xFFDC2626.toInt()
+    val toiletBadgeColor = 0xFF2563EB.toInt()
+    val elevatorBadgeColor = 0xFF334155.toInt()
+    val escalatorBadgeColor = 0xFF059669.toInt()
 
     fun paletteOf(category: BoothCategory): BoothPalette = when (category) {
         BoothCategory.FASHION -> fashion
         BoothCategory.FOOD -> food
+        BoothCategory.SUPERMARKET -> supermarket
         BoothCategory.TECH -> tech
         BoothCategory.ENTERTAINMENT -> entertainment
-        BoothCategory.BEAUTY -> beauty
-        BoothCategory.SUPERMARKET -> supermarket
         BoothCategory.UTILITY -> utility
     }
+
+    // Use neutral light gray for coming-soon booths regardless of category.
+    fun paletteOf(booth: Booth): BoothPalette =
+        if (booth.status == BoothStatus.COMING_SOON) comingSoon else paletteOf(booth.category)
 }

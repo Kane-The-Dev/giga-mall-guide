@@ -80,3 +80,17 @@ app/src/main/java/com/example/gigamallguide/
   - Chốt thứ tự xếp tầng từ `L7` (trên cùng) xuống `B1` (dưới cùng), cho phép kéo dọc tự do và sẽ đồng bộ với tên tầng và nhãn của `Spinner`, thay hiệu ứng fade bằng trượt dọc mượt giữ nguyên mức zoom và vị trí ngang `X`.
   - Bổ sung cắt vùng hiển thị (chỉ vẽ các tầng đang nằm trên màn hình) và xử lý khoảng trống cho tiêu đề tầng trên cùng.
   - Biên dịch thành công bằng `./gradlew assembleDebug` và kiểm tra thao tác kéo dọc, bấm nút chuyển tầng và hit-testing trên từng tầng.
+
+### 4. Trích xuất dữ liệu mặt bằng và gian hàng từ các file SVG của GigaMall
+
+- **Công cụ**: Google Antigravity
+- **Nội dung prompt**:
+  > Trích hết data từ các svg công khai tôi tải về từ sơ đồ tầng GigaMall ở trong gigamap/. Bạn hãy bóc tách ra hình dạng và tên (nhớ là hình dạng thôi, màu sắc tôi sẽ điều chỉnh sau) cho tất cả các cửa hàng
+  > Nhớ kèm thêm thông tin chi tiết theo class Booth mà tôi để kèm (nếu thiếu gì cứ lên trang chủ của họ mà tra cứu)
+  > Các ký hiệu đặc biệt như thang máy, thang thoát hiểm không cần lấy cả logo đâu, trích hình chữ nhật của khu vực đó là đủ.
+- **Phạm vi chỉnh sửa**:
+  - Tạo mới: `app/src/main/assets/mall_floors.json`
+  - Chỉnh sửa: `Booth.kt`, `MockMallRepository.kt`, `MallMapView.kt`, `MainActivity.kt`
+- **Kiểm tra**:
+  - Đối chiếu và bổ sung đủ 10 tầng (`B2` đến `L8`), trích xuất thành công 361 đối tượng (230 gian hàng và 131 tiện ích/văn phòng), xử lý 6 gian hàng thiếu màu nền trong SVG gốc và gom các ký hiệu tiện ích về hình chữ nhật gọn.
+  - Xóa toàn bộ script trích xuất tạm sau khi xuất JSON và biên dịch thành công bằng `./gradlew assembleDebug`.
