@@ -3,6 +3,7 @@ package com.example.gigamallguide.data
 import com.example.gigamallguide.model.Booth
 import com.example.gigamallguide.model.BoothCategory
 import com.example.gigamallguide.model.BoothStatus
+import com.example.gigamallguide.model.FloorMap
 import com.example.gigamallguide.model.FloorZone
 import com.example.gigamallguide.model.MallFloor
 import com.example.gigamallguide.model.MapPoint
@@ -10,8 +11,19 @@ import com.example.gigamallguide.model.MapPoint
 // Shared mock booths reused across all floors for testing map rendering and details UI.
 object MockMallRepository {
 
-    const val WORLD_WIDTH = 2000f
-    const val WORLD_HEIGHT = 1400f
+    const val DEFAULT_FLOOR_WIDTH = 2000f
+    const val DEFAULT_FLOOR_HEIGHT = 1400f
+
+    fun getAllFloorMaps(): List<FloorMap> {
+        return MallFloor.entries.map { floor ->
+            FloorMap(
+                floor = floor,
+                width = DEFAULT_FLOOR_WIDTH,
+                height = DEFAULT_FLOOR_HEIGHT,
+                booths = getPlaceholderBooths(floor)
+            )
+        }
+    }
 
     fun getPlaceholderBooths(floor: MallFloor = MallFloor.L1): List<Booth> {
         return listOf(

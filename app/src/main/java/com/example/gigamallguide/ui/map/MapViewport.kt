@@ -4,9 +4,16 @@ import kotlin.math.abs
 
 // Handles world <-> screen transforms, elastic pan bounds, and focal-point zoom.
 class MapViewport(
-    val worldWidth: Float,
-    val worldHeight: Float
+    worldWidth: Float = 2000f,
+    worldHeight: Float = 1400f
 ) {
+    var worldWidth: Float = worldWidth
+        private set
+    var worldHeight: Float = worldHeight
+        private set
+    private var referenceFloorHeight: Float = worldHeight
+    private var initialFocusWorldY: Float = worldHeight / 2f
+
     var viewWidth: Float = 0f
         private set
     var viewHeight: Float = 0f
@@ -29,7 +36,26 @@ class MapViewport(
 
     private var fitPaddingPx: Float = 0f
 
-    // Fit the whole map on screen on first layout.
+    // Configure stacked world bounds using widest floor width and full stacked height.
+    fun setWorldBounds(
+        width: Float,
+        height: Float,
+        singleFloorHeight: Float,
+        initialFocusY: Float
+    ) {
+        if (width <= 0f || height <= 0f) return
+        worldWidth = width
+        worldHeight = height
+        referenceFloorHeight = singleFloorHeight.coerceAtLeast(1f)
+        initialFocusWorldY = initialFocusY
+        isInitialized = false
+
+        if (viewWidth > 0f && viewHeight > 0f) {
+            onViewSizeChanged(viewWidth, viewHeight, fitPaddingPx)
+        }
+    }
+
+    // Fit one floor cleanly on first layout and center vertically on the default floor.
     fun onViewSizeChanged(width: Float, height: Float, paddingPx: Float) {
         if (width <= 0f || height <= 0f) return
         viewWidth = width
@@ -38,15 +64,17 @@ class MapViewport(
 
         val usableW = (width - paddingPx * 2f).coerceAtLeast(1f)
         val usableH = (height - paddingPx * 2f).coerceAtLeast(1f)
-        val fitScale = minOf(usableW / worldWidth, usableH / worldHeight)
+        val fitScale = minOf(usableW / worldWidth, usableH / referenceFloorHeight)
 
-        minScale = fitScale * 0.7f
+        minScale = fitScale * 0.45f
         maxScale = fitScale * 6.0f
 
         if (!isInitialized) {
             scale = fitScale
             offsetX = (viewWidth - worldWidth * scale) / 2f
-            offsetY = (viewHeight - worldHeight * scale) / 2f
+            offsetY = (viewHeight / 2f) - initialFocusWorldY * scale
+            offsetX = clampedOffsetX()
+            offsetY = clampedOffsetY()
             isInitialized = true
         } else {
             scale = scale.coerceIn(minScale, maxScale)
@@ -79,6 +107,8 @@ class MapViewport(
         offsetX = x
         offsetY = y
     }
+
+    fun clampOffsetY(y: Float): Float = y.coerceIn(minOffsetY(), maxOffsetY())
 
     fun clampedOffsetX(): Float = offsetX.coerceIn(minOffsetX(), maxOffsetX())
     fun clampedOffsetY(): Float = offsetY.coerceIn(minOffsetY(), maxOffsetY())

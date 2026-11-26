@@ -65,3 +65,18 @@ app/src/main/java/com/example/gigamallguide/
 - **Kiểm tra**:
   - Rà soát và tinh chỉnh cấu trúc dữ liệu: chuyển `floor` và `zone` sang `enum class`, tách bảng màu hiển thị sang `BoothColors.kt`, thêm `isInteractiveStore` để phân biệt tiện ích và `keywords` phục vụ tìm kiếm.
   - Biên dịch thành công bằng `./gradlew assembleDebug` và kiểm tra hiển thị đa giác bằng `Path` dựng sẵn trên `Canvas`.
+
+### 3. Xếp chồng toàn bộ các tầng theo chiều dọc trên cùng một Canvas
+
+- **Công cụ**: Google Antigravity
+- **Nội dung prompt**:
+  > Đề yêu cầu phải có 150+ nút ở 1 thời điểm, nên không chia hiện từng tầng được
+  > Tôi có 1 ý này, bạn xếp chồng tất cả các floor theo chiều dọc trong 1 canvas đi
+  > Mỗi khi chuyển tầng thì nó sẽ thay đổi tung độ đúng 1 khoảng bằng floor offset để cảm giác như lên tầng tiếp theo
+  > Bound của canva vẫn như cũ, riêng chiều rộng sẽ chọn của tầng to nhất
+- **Phạm vi chỉnh sửa**:
+  - Chỉnh sửa: `Booth.kt`, `MockMallRepository.kt`, `MapViewport.kt`, `MallMapView.kt`, `MainActivity.kt`
+- **Kiểm tra**:
+  - Chốt thứ tự xếp tầng từ `L7` (trên cùng) xuống `B1` (dưới cùng), cho phép kéo dọc tự do và sẽ đồng bộ với tên tầng và nhãn của `Spinner`, thay hiệu ứng fade bằng trượt dọc mượt giữ nguyên mức zoom và vị trí ngang `X`.
+  - Bổ sung cắt vùng hiển thị (chỉ vẽ các tầng đang nằm trên màn hình) và xử lý khoảng trống cho tiêu đề tầng trên cùng.
+  - Biên dịch thành công bằng `./gradlew assembleDebug` và kiểm tra thao tác kéo dọc, bấm nút chuyển tầng và hit-testing trên từng tầng.

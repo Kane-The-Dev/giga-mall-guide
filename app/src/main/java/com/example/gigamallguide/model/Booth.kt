@@ -47,6 +47,14 @@ enum class BoothStatus(val displayName: String) {
     MAINTENANCE("Đang bảo trì")
 }
 
+// Floor container holding its own dimensions and booths in floor-local coordinates.
+data class FloorMap(
+    val floor: MallFloor,
+    val width: Float,
+    val height: Float,
+    val booths: List<Booth>
+)
+
 // Data model for a single booth or landmark on the mall map.
 data class Booth(
     val id: String,

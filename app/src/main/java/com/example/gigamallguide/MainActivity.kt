@@ -65,8 +65,7 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         setupFloorSwitcher()
         setupBottomSheet()
-        setupMapCallbacks()
-        selectFloor(currentFloorIndex, animate = false)
+        setupMap()
     }
 
     private fun bindViews() {
@@ -103,7 +102,7 @@ class MainActivity : AppCompatActivity() {
         spinnerFloor.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (position != currentFloorIndex) {
-                    selectFloor(position, animate = true)
+                    selectFloorFromControls(position)
                 }
             }
 
@@ -111,11 +110,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnFloorDown.setOnClickListener {
-            selectFloor(currentFloorIndex - 1, animate = true)
+            selectFloorFromControls(currentFloorIndex - 1)
         }
 
         btnFloorUp.setOnClickListener {
-            selectFloor(currentFloorIndex + 1, animate = true)
+            selectFloorFromControls(currentFloorIndex + 1)
         }
     }
 
@@ -161,7 +160,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupMapCallbacks() {
+    private fun setupMap() {
+        val defaultFloor = floors[currentFloorIndex]
+        mallMapView.setFloors(MockMallRepository.getAllFloorMaps(), initialFloor = defaultFloor)
+        syncFloorUi(defaultFloor)
+
         mallMapView.onBoothSelected = { booth ->
             if (booth == null) {
                 bottomSheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
@@ -171,6 +174,10 @@ class MainActivity : AppCompatActivity() {
                     bottomSheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
                 }
             }
+        }
+
+        mallMapView.onActiveFloorChanged = { floor ->
+            syncFloorUi(floor)
         }
     }
 
@@ -224,25 +231,23 @@ class MainActivity : AppCompatActivity() {
         floorSwitcherCard.visibility = if (expandRatio >= 0.99f) View.INVISIBLE else View.VISIBLE
     }
 
-    private fun selectFloor(newIndex: Int, animate: Boolean) {
+    // Trigger smooth vertical camera scroll when the user switches floor via buttons or Spinner.
+    private fun selectFloorFromControls(newIndex: Int) {
         val targetIndex = newIndex.coerceIn(0, floors.lastIndex)
-        if (animate && targetIndex == currentFloorIndex) return
+        if (targetIndex == currentFloorIndex) return
 
-        currentFloorIndex = targetIndex
+        val targetFloor = floors[targetIndex]
+        syncFloorUi(targetFloor)
+        mallMapView.scrollToFloor(targetFloor, animated = true)
+    }
+
+    private fun syncFloorUi(floor: MallFloor) {
+        currentFloorIndex = floor.ordinal
+        tvCurrentFloor.text = floor.code
         if (spinnerFloor.selectedItemPosition != currentFloorIndex) {
-            spinnerFloor.setSelection(currentFloorIndex)
+            spinnerFloor.setSelection(currentFloorIndex, false)
         }
-
-        clearSelection()
         updateArrowButtons()
-        val floor = floors[currentFloorIndex]
-
-        if (animate) {
-            animateFloorTransition(floor)
-        } else {
-            tvCurrentFloor.text = floor.code
-            mallMapView.setBooths(MockMallRepository.getPlaceholderBooths(floor))
-        }
     }
 
     private fun updateArrowButtons() {
@@ -254,34 +259,5 @@ class MainActivity : AppCompatActivity() {
 
         btnFloorUp.isEnabled = canGoUp
         btnFloorUp.alpha = if (canGoUp) 1f else 0.35f
-    }
-
-    // Fade out the current floor, swap booths/label, then fade back in.
-    private fun animateFloorTransition(floor: MallFloor) {
-        mallMapView.animate().cancel()
-        tvCurrentFloor.animate().cancel()
-
-        tvCurrentFloor.animate()
-            .alpha(0f)
-            .setDuration(FADE_OUT_MS)
-            .withEndAction {
-                tvCurrentFloor.text = floor.code
-                tvCurrentFloor.animate().alpha(1f).setDuration(FADE_IN_MS).start()
-            }
-            .start()
-
-        mallMapView.animate()
-            .alpha(0f)
-            .setDuration(FADE_OUT_MS)
-            .withEndAction {
-                mallMapView.setBooths(MockMallRepository.getPlaceholderBooths(floor))
-                mallMapView.animate().alpha(1f).setDuration(FADE_IN_MS).start()
-            }
-            .start()
-    }
-
-    companion object {
-        private const val FADE_OUT_MS = 120L
-        private const val FADE_IN_MS = 160L
     }
 }
