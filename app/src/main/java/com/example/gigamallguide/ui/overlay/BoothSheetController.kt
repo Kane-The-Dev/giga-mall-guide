@@ -2,11 +2,15 @@ package com.example.gigamallguide.ui.overlay
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.text.TextUtils
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.ContextCompat
 import com.example.gigamallguide.R
 import com.example.gigamallguide.model.Booth
@@ -46,6 +50,8 @@ class BoothSheetController(rootView: View) {
     private val behavior: BottomSheetBehavior<View> = BottomSheetBehavior.from(boothBottomSheet)
 
     private var isTitleExpanded = false
+    private val isLandscape: Boolean
+        get() = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val peekHeight: Int get() = behavior.peekHeight
     val sheetTop: Int get() = boothBottomSheet.top
@@ -58,9 +64,23 @@ class BoothSheetController(rootView: View) {
         onExpandChanged: (Boolean) -> Unit,
         onSlide: () -> Unit
     ) {
+        val dm = context.resources.displayMetrics
         behavior.isHideable = true
         behavior.state = BottomSheetBehavior.STATE_HIDDEN
-        behavior.maxHeight = (context.resources.displayMetrics.heightPixels * 0.62f).toInt()
+        behavior.maxHeight = if (isLandscape) {
+            (dm.heightPixels * 0.78f).toInt()
+        } else {
+            (dm.heightPixels * 0.62f).toInt()
+        }
+
+        if (isLandscape) {
+            val targetWidth = minOf(dm.heightPixels, (dm.widthPixels * 0.48f).toInt())
+            (boothBottomSheet.layoutParams as? CoordinatorLayout.LayoutParams)?.let { lp ->
+                lp.width = targetWidth
+                lp.gravity = Gravity.START
+                boothBottomSheet.layoutParams = lp
+            }
+        }
 
         sheetHeader.setOnClickListener {
             behavior.state = if (behavior.state == BottomSheetBehavior.STATE_EXPANDED) {
@@ -183,10 +203,19 @@ class BoothSheetController(rootView: View) {
         val pad12 = (12f * density).toInt()
         val pad2 = (2f * density).toInt()
         val pad22 = (22f * density).toInt()
-        val basePeekHeight = (114f * density).toInt()
+        val basePeekHeight = ((if (isLandscape) 104f else 114f) * density).toInt()
 
-        sheetHeader.setPadding(pad18 + leftInset, pad10, pad18 + rightInset, pad12)
-        sheetScrollView.setPadding(pad18 + leftInset, pad2, pad18 + rightInset, pad22 + bottomInset)
+        if (isLandscape) {
+            (boothBottomSheet.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                lp.marginStart = leftInset
+                boothBottomSheet.layoutParams = lp
+            }
+            sheetHeader.setPadding(pad18, pad10, pad18, pad12)
+            sheetScrollView.setPadding(pad18, pad2, pad18, pad22 + bottomInset)
+        } else {
+            sheetHeader.setPadding(pad18 + leftInset, pad10, pad18 + rightInset, pad12)
+            sheetScrollView.setPadding(pad18 + leftInset, pad2, pad18 + rightInset, pad22 + bottomInset)
+        }
         behavior.peekHeight = basePeekHeight + bottomInset
     }
 

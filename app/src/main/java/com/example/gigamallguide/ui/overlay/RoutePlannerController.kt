@@ -4,6 +4,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -185,7 +186,9 @@ class RoutePlannerController(rootView: View) {
         if (expanded) {
             tvRouteTitle.text = context.getString(R.string.label_route_title, stops.size)
             adapter.submitList(stops)
-            val maxH = (context.resources.displayMetrics.heightPixels * 0.34f).toInt()
+            val isLandscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val maxRatio = if (isLandscape) 0.42f else 0.34f
+            val maxH = (context.resources.displayMetrics.heightPixels * maxRatio).toInt()
             val verticalPad = (8f * context.resources.displayMetrics.density).toInt()
             val desiredH = stops.size * estimateRowHeightPx() + verticalPad
             needsWrapRestore = desiredH <= maxH

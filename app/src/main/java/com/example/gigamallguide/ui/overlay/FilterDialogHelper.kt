@@ -2,12 +2,16 @@ package com.example.gigamallguide.ui.overlay
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.gigamallguide.R
 import com.example.gigamallguide.model.Booth
 import com.example.gigamallguide.model.BoothCategory
@@ -48,6 +52,7 @@ object FilterDialogHelper {
         val cgFloor = view.findViewById<ChipGroup>(R.id.cgFilterFloor)
         val cgZone = view.findViewById<ChipGroup>(R.id.cgFilterZone)
         val cgStatus = view.findViewById<ChipGroup>(R.id.cgFilterStatus)
+        val filterFooter = view.findViewById<View>(R.id.filterFooter)
         val btnReset = view.findViewById<TextView>(R.id.btnResetFilter)
         val btnApply = view.findViewById<TextView>(R.id.btnApplyFilter)
 
@@ -121,15 +126,40 @@ object FilterDialogHelper {
         dialog.behavior.skipCollapsed = true
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         dialog.show()
-        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.elevation = 0f
 
-        filterScroll.post {
-            val maxH = (context.resources.displayMetrics.heightPixels * 0.56f).toInt()
-            if (filterScroll.height > maxH) {
-                val lp = filterScroll.layoutParams
-                lp.height = maxH
-                filterScroll.layoutParams = lp
+        val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        if (sheet != null) {
+            sheet.background = null
+            sheet.elevation = 0f
+
+            val density = context.resources.displayMetrics.density
+            val pad20 = (20f * density).toInt()
+            val pad12 = (12f * density).toInt()
+
+            fun applySheetHeight(topInset: Int, bottomInset: Int) {
+                val dm = context.resources.displayMetrics
+                val isLandscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                val usableH = (dm.heightPixels - topInset - bottomInset).coerceAtLeast(1)
+                val contentH = (usableH * if (isLandscape) 0.88f else 0.78f).toInt()
+                val totalSheetH = contentH + bottomInset
+
+                sheet.setPadding(0, 0, 0, 0)
+                filterFooter.setPadding(pad20, pad12, pad20, pad12 + bottomInset)
+                sheet.layoutParams = sheet.layoutParams.apply { height = totalSheetH }
+                view.layoutParams = view.layoutParams.apply { height = ViewGroup.LayoutParams.MATCH_PARENT }
+
+                dialog.behavior.maxHeight = totalSheetH
+                dialog.behavior.peekHeight = totalSheetH
+                dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
             }
+
+            applySheetHeight(0, 0)
+            ViewCompat.setOnApplyWindowInsetsListener(sheet) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                applySheetHeight(bars.top, bars.bottom)
+                insets
+            }
+            ViewCompat.requestApplyInsets(sheet)
         }
     }
 

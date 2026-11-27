@@ -1,5 +1,6 @@
 package com.example.gigamallguide
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -9,6 +10,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.gigamallguide.model.Booth
@@ -27,8 +30,13 @@ class MainActivity : AppCompatActivity() {
     private val mapViewModel: MallMapViewModel by viewModels()
 
     private lateinit var rootLayout: View
-    private lateinit var topOverlayContainer: View
-    private lateinit var canopyHeaderRow: View
+    private lateinit var topOverlayContainer: ConstraintLayout
+    private lateinit var canopyBackground: View
+    private lateinit var brandLockup: View
+    private lateinit var tvCurrentFloor: View
+    private lateinit var tvCurrentFloorSubtitle: View
+    private lateinit var searchBarCard: View
+    private lateinit var canopyBottomSpacer: View
     private lateinit var btnResetViewCard: View
     private lateinit var btnResetView: ImageButton
     private lateinit var mallMapView: MallMapView
@@ -42,6 +50,9 @@ class MainActivity : AppCompatActivity() {
     private var systemTopInset = 0
     private var systemBottomInset = 0
 
+    private val isLandscape: Boolean
+        get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Use light status bar icons over the dark GigaMall gradient canopy.
@@ -52,7 +63,12 @@ class MainActivity : AppCompatActivity() {
 
         rootLayout = findViewById(R.id.main)
         topOverlayContainer = findViewById(R.id.topOverlayContainer)
-        canopyHeaderRow = findViewById(R.id.canopyHeaderRow)
+        canopyBackground = findViewById(R.id.canopyBackground)
+        brandLockup = findViewById(R.id.brandLockup)
+        tvCurrentFloor = findViewById(R.id.tvCurrentFloor)
+        tvCurrentFloorSubtitle = findViewById(R.id.tvCurrentFloorSubtitle)
+        searchBarCard = findViewById(R.id.searchBarCard)
+        canopyBottomSpacer = findViewById(R.id.canopyBottomSpacer)
         btnResetViewCard = findViewById(R.id.btnResetViewCard)
         btnResetView = findViewById(R.id.btnResetView)
         mallMapView = findViewById(R.id.mallMapView)
@@ -63,10 +79,57 @@ class MainActivity : AppCompatActivity() {
         boothSheetController = BoothSheetController(rootLayout)
         searchPanelController = SearchPanelController(rootLayout)
 
+        applyOrientationTopBarLayout()
         setupEdgeToEdgeInsets()
         setupControllers()
         setupMapCanvas()
         restoreUiState()
+    }
+
+    private fun applyOrientationTopBarLayout() {
+        if (!isLandscape) return
+
+        tvCurrentFloorSubtitle.visibility = View.GONE
+        canopyBottomSpacer.visibility = View.VISIBLE
+        brandLockup.setPadding(0, 0, 0, 0)
+
+        val density = resources.displayMetrics.density
+        val margin16 = (16f * density).toInt()
+        val gap12 = (12f * density).toInt()
+        val pad8 = (8f * density).toInt()
+        val barH = (42f * density).toInt()
+
+        val set = ConstraintSet()
+        set.clone(topOverlayContainer)
+
+        set.constrainWidth(R.id.brandLockup, ConstraintSet.WRAP_CONTENT)
+        set.clear(R.id.brandLockup, ConstraintSet.END)
+        set.connect(R.id.brandLockup, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START, margin16)
+        set.connect(R.id.brandLockup, ConstraintSet.TOP, R.id.searchBarCard, ConstraintSet.TOP)
+        set.connect(R.id.brandLockup, ConstraintSet.BOTTOM, R.id.searchBarCard, ConstraintSet.BOTTOM)
+        set.setMargin(R.id.brandLockup, ConstraintSet.TOP, 0)
+        set.setMargin(R.id.brandLockup, ConstraintSet.BOTTOM, 0)
+
+        set.constrainWidth(R.id.tvCurrentFloor, ConstraintSet.WRAP_CONTENT)
+        set.connect(R.id.tvCurrentFloor, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END, margin16)
+        set.connect(R.id.tvCurrentFloor, ConstraintSet.TOP, R.id.searchBarCard, ConstraintSet.TOP)
+        set.connect(R.id.tvCurrentFloor, ConstraintSet.BOTTOM, R.id.searchBarCard, ConstraintSet.BOTTOM)
+
+        set.constrainWidth(R.id.searchBarCard, ConstraintSet.MATCH_CONSTRAINT)
+        set.constrainHeight(R.id.searchBarCard, barH)
+        set.clear(R.id.searchBarCard, ConstraintSet.BOTTOM)
+        set.connect(R.id.searchBarCard, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP, pad8)
+        set.connect(R.id.searchBarCard, ConstraintSet.START, R.id.brandLockup, ConstraintSet.END, gap12)
+        set.connect(R.id.searchBarCard, ConstraintSet.END, R.id.tvCurrentFloor, ConstraintSet.START, gap12)
+        set.setMargin(R.id.searchBarCard, ConstraintSet.BOTTOM, 0)
+
+        set.connect(R.id.canopyBackground, ConstraintSet.BOTTOM, R.id.canopyBottomSpacer, ConstraintSet.BOTTOM, 0)
+
+        set.connect(R.id.activeFilterBar, ConstraintSet.TOP, R.id.canopyBottomSpacer, ConstraintSet.BOTTOM, pad8)
+        set.connect(R.id.activeFilterBar, ConstraintSet.START, R.id.searchBarCard, ConstraintSet.START, 0)
+        set.connect(R.id.activeFilterBar, ConstraintSet.END, R.id.searchBarCard, ConstraintSet.END, 0)
+
+        set.applyTo(topOverlayContainer)
     }
 
     private fun setupEdgeToEdgeInsets() {
@@ -74,6 +137,7 @@ class MainActivity : AppCompatActivity() {
         val pad16 = (16f * density).toInt()
         val pad10 = (10f * density).toInt()
         val pad12 = (12f * density).toInt()
+        val pad8 = (8f * density).toInt()
 
         ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { _, insets ->
             val bars = insets.getInsets(
@@ -82,13 +146,39 @@ class MainActivity : AppCompatActivity() {
             systemTopInset = bars.top
             systemBottomInset = bars.bottom
 
-            canopyHeaderRow.setPadding(pad16 + bars.left, pad10 + bars.top, pad16 + bars.right, pad12)
+            if (isLandscape) {
+                (brandLockup.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                    marginStart = pad16 + bars.left
+                }
+                (searchBarCard.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                    topMargin = pad8 + bars.top
+                }
+                (tvCurrentFloor.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                    marginEnd = pad16 + bars.right
+                }
+                brandLockup.requestLayout()
+                searchBarCard.requestLayout()
+                tvCurrentFloor.requestLayout()
+            } else {
+                brandLockup.setPadding(pad16 + bars.left, 0, pad10, 0)
+                (brandLockup.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                    topMargin = pad10 + bars.top
+                    bottomMargin = pad12
+                }
+                (tvCurrentFloor.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                    marginEnd = pad16 + bars.right
+                }
+                brandLockup.requestLayout()
+                tvCurrentFloor.requestLayout()
+            }
+
             searchPanelController.applyInsets(pad16 + bars.left, pad16 + bars.right)
             (btnResetViewCard.layoutParams as ViewGroup.MarginLayoutParams).apply {
                 marginStart = pad16 + bars.left
             }
             legendController.applyRightInset(pad16 + bars.right)
-            floorDockController.applyInsets(pad16 + bars.left, pad16 + bars.right, pad16 + bars.bottom)
+            val dockBottom = (if (isLandscape) pad12 else pad16) + bars.bottom
+            floorDockController.applyInsets(pad16 + bars.left, pad16 + bars.right, dockBottom)
             boothSheetController.applyInsets(bars.left, bars.right, bars.bottom)
 
             syncOverlayPositions()
@@ -243,6 +333,13 @@ class MainActivity : AppCompatActivity() {
         searchPanelController.setQuerySilently(mapViewModel.searchQuery)
         refreshSearchAndFilterState(autoScrollToMatch = false)
 
+        val camX = mapViewModel.savedCameraWorldX
+        val camY = mapViewModel.savedCameraWorldY
+        val camScale = mapViewModel.savedCameraScale
+        if (camX != null && camY != null && camScale != null) {
+            mallMapView.restoreCameraState(camX, camY, camScale)
+        }
+
         val restoredBooth = mapViewModel.findBoothById(mapViewModel.selectedBoothId)
         if (restoredBooth != null) {
             mallMapView.setSelectedBoothId(restoredBooth.id)
@@ -254,6 +351,15 @@ class MainActivity : AppCompatActivity() {
             )
         }
         refreshRoutePlannerUi(animate = false)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        mallMapView.captureCameraState()?.let { (wx, wy, scale) ->
+            mapViewModel.savedCameraWorldX = wx
+            mapViewModel.savedCameraWorldY = wy
+            mapViewModel.savedCameraScale = scale
+        }
+        super.onSaveInstanceState(outState)
     }
 
     private fun refreshRoutePlannerUi(animate: Boolean = true) {
@@ -325,8 +431,13 @@ class MainActivity : AppCompatActivity() {
     private fun syncOverlayTopMargins() {
         val density = resources.displayMetrics.density
         val extraGap = (4f * density).toInt()
-        val fallbackTop = systemTopInset + (120f * density).toInt()
-        val targetTop = (topOverlayContainer.height + extraGap).coerceAtLeast(fallbackTop)
+        val targetTop = if (isLandscape) {
+            val fallbackTop = systemTopInset + (64f * density).toInt()
+            (canopyBackground.bottom + extraGap).coerceAtLeast(fallbackTop)
+        } else {
+            val fallbackTop = systemTopInset + (120f * density).toInt()
+            (topOverlayContainer.height + extraGap).coerceAtLeast(fallbackTop)
+        }
         (btnResetViewCard.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
             if (lp.topMargin != targetTop) {
                 lp.topMargin = targetTop
@@ -335,6 +446,9 @@ class MainActivity : AppCompatActivity() {
         }
         legendController.updateTopMargin(targetTop)
         searchPanelController.updateDropdownTopMargin(targetTop)
+        if (isLandscape && searchBarCard.width > 0) {
+            searchPanelController.alignDropdownToSearchBar(searchBarCard.left, searchBarCard.width)
+        }
     }
 
     private fun syncFloorDockPosition() {

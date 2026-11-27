@@ -70,8 +70,14 @@ class MapViewport(
         val usableH = (height - paddingPx * 2f).coerceAtLeast(1f)
         fitScale = minOf(usableW / worldWidth, usableH / referenceFloorHeight)
 
-        minScale = fitScale * MIN_SCALE_MULTIPLIER
-        maxScale = fitScale * MAX_SCALE_MULTIPLIER
+        // Compute rotation-invariant min/max scale bounds so saved zoom stays identical across orientation changes.
+        val minSpan = minOf(usableW, usableH)
+        val maxSpan = maxOf(usableW, usableH)
+        val minFit = minOf(minSpan / worldWidth, maxSpan / referenceFloorHeight)
+        val maxFit = minOf(maxSpan / worldWidth, minSpan / referenceFloorHeight)
+
+        minScale = minOf(fitScale, minFit) * MIN_SCALE_MULTIPLIER
+        maxScale = maxOf(fitScale, maxFit) * MAX_SCALE_MULTIPLIER
         defaultScale = (fitScale * DEFAULT_SCALE_MULTIPLIER).coerceIn(minScale, maxScale)
 
         if (!isInitialized) {
@@ -117,6 +123,22 @@ class MapViewport(
         scale = newScale.coerceIn(minScale, maxScale)
         offsetX = newOffsetX
         offsetY = newOffsetY
+    }
+
+    fun currentCenterWorldX(): Float = screenToWorldX(viewWidth / 2f)
+    fun currentCenterWorldY(): Float = screenToWorldY(viewHeight / 2f)
+
+    // Restore camera centered at (worldCenterX, worldCenterY) with exact saved pixel scale.
+    fun restoreCamera(worldCenterX: Float, worldCenterY: Float, savedScale: Float) {
+        if (viewWidth <= 0f || viewHeight <= 0f || savedScale <= 0f) return
+        val targetScale = savedScale.coerceIn(minScale, maxScale)
+        val rawX = viewWidth / 2f - worldCenterX * targetScale
+        val rawY = viewHeight / 2f - worldCenterY * targetScale
+        val (clampedX, clampedY) = clampOffsetForScale(rawX, rawY, targetScale)
+        scale = targetScale
+        offsetX = clampedX
+        offsetY = clampedY
+        isInitialized = true
     }
 
     // Clamp offsets for a target zoom scale using the same world padding rules.

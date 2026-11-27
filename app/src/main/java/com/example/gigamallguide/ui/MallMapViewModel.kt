@@ -26,6 +26,9 @@ class MallMapViewModel : ViewModel() {
     var isLegendExpanded: Boolean = false
     var isSheetExpanded: Boolean = false
     var isRoutePlannerExpanded: Boolean = false
+    var savedCameraWorldX: Float? = null
+    var savedCameraWorldY: Float? = null
+    var savedCameraScale: Float? = null
 
     fun ensureLoaded(context: Context) {
         if (floorMaps.isNotEmpty()) return

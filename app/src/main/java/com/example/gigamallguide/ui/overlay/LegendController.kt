@@ -1,5 +1,6 @@
 package com.example.gigamallguide.ui.overlay
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.transition.ChangeBounds
@@ -100,7 +101,12 @@ class LegendController(rootView: View) {
         )
         val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         legendItemsContainer.measure(widthSpec, heightSpec)
-        val maxH = (context.resources.displayMetrics.heightPixels * 0.42f).toInt()
+        val isLandscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val maxRatio = if (isLandscape) 0.55f else 0.42f
+        val trimPx = (8f * density).toInt()
+        val minH = (100f * density).toInt()
+        val maxH = ((context.resources.displayMetrics.heightPixels * maxRatio).toInt() + trimPx)
+            .coerceAtLeast(minH)
         val desiredH = legendItemsContainer.measuredHeight
         val lp = legendScrollView.layoutParams
         lp.height = if (desiredH > maxH) maxH else LinearLayout.LayoutParams.WRAP_CONTENT

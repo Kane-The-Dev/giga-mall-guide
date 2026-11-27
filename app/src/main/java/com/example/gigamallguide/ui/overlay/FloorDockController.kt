@@ -1,5 +1,6 @@
 package com.example.gigamallguide.ui.overlay
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
@@ -8,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.ContextCompat
 import com.example.gigamallguide.R
 import com.example.gigamallguide.model.MallFloor
@@ -24,9 +26,19 @@ class FloorDockController(rootView: View) {
 
     private val floorPillViews = mutableListOf<TextView>()
     private var floors: List<MallFloor> = emptyList()
+    private val isLandscape: Boolean
+        get() = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     fun setup(floorList: List<MallFloor>, onFloorSelected: (MallFloor) -> Unit) {
         floors = floorList
+        if (isLandscape) {
+            val targetWidth = (context.resources.displayMetrics.widthPixels * 0.48f).toInt()
+            (bottomDocksContainer.layoutParams as? CoordinatorLayout.LayoutParams)?.let { lp ->
+                lp.width = targetWidth
+                lp.gravity = Gravity.BOTTOM or Gravity.END
+                bottomDocksContainer.layoutParams = lp
+            }
+        }
         val density = context.resources.displayMetrics.density
         val minW = (38f * density).toInt()
         val pillH = (34f * density).toInt()
@@ -85,15 +97,21 @@ class FloorDockController(rootView: View) {
 
     fun applyInsets(marginHorizontalLeft: Int, marginHorizontalRight: Int, marginBottom: Int) {
         val lp = bottomDocksContainer.layoutParams as ViewGroup.MarginLayoutParams
-        lp.marginStart = marginHorizontalLeft
+        lp.marginStart = if (isLandscape) 0 else marginHorizontalLeft
         lp.marginEnd = marginHorizontalRight
         lp.bottomMargin = marginBottom
         bottomDocksContainer.requestLayout()
     }
 
-    // Lift the bottom docks cleanly above the peeking bottom sheet and fade out when expanded.
+    // Lift the bottom docks cleanly above the peeking bottom sheet in portrait (stay docked right in landscape).
     fun updatePositionForSheet(rootHeight: Int, sheetTop: Int, peekHeight: Int, systemBottomInset: Int) {
         if (rootHeight == 0) return
+        if (isLandscape) {
+            bottomDocksContainer.translationY = 0f
+            bottomDocksContainer.alpha = 1f
+            bottomDocksContainer.visibility = View.VISIBLE
+            return
+        }
         val density = context.resources.displayMetrics.density
         val baseMarginBottom = (16f * density).toInt() + systemBottomInset
         val sheetGap = (12f * density).toInt()

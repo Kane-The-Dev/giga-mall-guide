@@ -88,6 +88,7 @@ class MallMapView @JvmOverloads constructor(
     private var cameraAnimator: ValueAnimator? = null
     private var isFloorScrollAnimating = false
     private var pendingScrollTargetY: Float? = null
+    private var pendingCameraRestore: Triple<Float, Float, Float>? = null
     private val smoothInterpolator = DecelerateInterpolator(2f)
 
     private val scaleGestureDetector = ScaleGestureDetector(
@@ -411,7 +412,7 @@ class MallMapView @JvmOverloads constructor(
             viewport.fitScale * 3.6f
         ).coerceIn(viewport.minScale, viewport.maxScale)
 
-        val screenFocusX = width * 0.5f
+        val screenFocusX = if (width > height) width * 0.68f else width * 0.5f
         val screenFocusY = height * 0.46f
         val rawOffsetX = screenFocusX - worldX * desiredScale
         val rawOffsetY = screenFocusY - worldY * desiredScale
@@ -464,10 +465,38 @@ class MallMapView @JvmOverloads constructor(
         )
     }
 
+    fun captureCameraState(): Triple<Float, Float, Float>? {
+        if (!viewport.isInitialized || width <= 0 || height <= 0) return null
+        return Triple(
+            viewport.currentCenterWorldX(),
+            viewport.currentCenterWorldY(),
+            viewport.scale
+        )
+    }
+
+    fun restoreCameraState(worldX: Float, worldY: Float, savedScale: Float) {
+        cancelCameraAnimation()
+        if (viewport.isInitialized && width > 0 && height > 0) {
+            pendingCameraRestore = null
+            viewport.restoreCamera(worldX, worldY, savedScale)
+            syncActiveFloorFromViewport()
+            invalidate()
+        } else {
+            pendingCameraRestore = Triple(worldX, worldY, savedScale)
+        }
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val paddingPx = 20f * resources.displayMetrics.density
         viewport.onViewSizeChanged(w.toFloat(), h.toFloat(), paddingPx)
+        val pending = pendingCameraRestore
+        if (pending != null && w > 0 && h > 0) {
+            pendingCameraRestore = null
+            viewport.restoreCamera(pending.first, pending.second, pending.third)
+            syncActiveFloorFromViewport()
+            invalidate()
+        }
     }
 
     override fun onDraw(canvas: Canvas) {

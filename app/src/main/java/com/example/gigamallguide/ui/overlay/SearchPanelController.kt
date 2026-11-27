@@ -2,6 +2,7 @@ package com.example.gigamallguide.ui.overlay
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.KeyEvent
@@ -46,6 +47,8 @@ class SearchPanelController(rootView: View) {
     private var suppressTextChange = false
     private var pendingDebounce: Runnable? = null
     private var lastDropdownSignature: String? = null
+    private val isLandscape: Boolean
+        get() = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     private var onQueryChangedCallback: ((String) -> Unit)? = null
     private var onClearAllCallback: (() -> Unit)? = null
@@ -157,6 +160,11 @@ class SearchPanelController(rootView: View) {
 
     fun applyInsets(marginHorizontalLeft: Int, marginHorizontalRight: Int) {
         val density = context.resources.displayMetrics.density
+        if (isLandscape) {
+            activeFilterBar.setPadding(0, 0, 0, (4f * density).toInt())
+            return
+        }
+
         (searchBarCard.layoutParams as ViewGroup.MarginLayoutParams).apply {
             marginStart = marginHorizontalLeft
             marginEnd = marginHorizontalRight
@@ -173,6 +181,18 @@ class SearchPanelController(rootView: View) {
         (searchResultsCard.layoutParams as ViewGroup.MarginLayoutParams).apply {
             marginStart = marginHorizontalLeft
             marginEnd = marginHorizontalRight
+        }
+    }
+
+    fun alignDropdownToSearchBar(searchBarLeft: Int, searchBarWidth: Int) {
+        if (searchBarWidth <= 0) return
+        val lp = searchResultsCard.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val needsUpdate = lp.width != searchBarWidth || lp.marginStart != searchBarLeft || lp.marginEnd != 0
+        if (needsUpdate) {
+            lp.width = searchBarWidth
+            lp.marginStart = searchBarLeft
+            lp.marginEnd = 0
+            searchResultsCard.layoutParams = lp
         }
     }
 
@@ -332,7 +352,8 @@ class SearchPanelController(rootView: View) {
         }
 
         searchResultsScroll.post {
-            val maxH = (context.resources.displayMetrics.heightPixels * 0.40f).toInt()
+            val maxRatio = if (isLandscape) 0.58f else 0.40f
+            val maxH = (context.resources.displayMetrics.heightPixels * maxRatio).toInt()
             val desiredH = searchResultsContainer.height
             val lp = searchResultsScroll.layoutParams
             lp.height = if (desiredH > maxH) maxH else LinearLayout.LayoutParams.WRAP_CONTENT

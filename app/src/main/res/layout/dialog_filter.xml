@@ -3,8 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@color/white"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_filter_sheet"
     android:orientation="vertical"
     android:paddingTop="10dp">
 
@@ -55,7 +55,8 @@
     <androidx.core.widget.NestedScrollView
         android:id="@+id/filterScrollView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingHorizontal="20dp"
         android:paddingTop="14dp"
@@ -211,12 +212,13 @@
 
     <!-- Sticky footer actions -->
     <LinearLayout
+        android:id="@+id/filterFooter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingHorizontal="20dp"
         android:paddingTop="12dp"
-        android:paddingBottom="18dp">
+        android:paddingBottom="12dp">
 
         <TextView
             android:id="@+id/btnResetFilter"
