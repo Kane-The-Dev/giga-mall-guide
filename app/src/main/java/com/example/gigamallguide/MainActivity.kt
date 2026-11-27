@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.ImageButton
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -36,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvCurrentFloor: View
     private lateinit var tvCurrentFloorSubtitle: View
     private lateinit var searchBarCard: View
+    private lateinit var activeFilterBar: View
     private lateinit var canopyBottomSpacer: View
     private lateinit var btnResetViewCard: View
     private lateinit var btnResetView: ImageButton
@@ -49,6 +51,8 @@ class MainActivity : AppCompatActivity() {
 
     private var systemTopInset = 0
     private var systemBottomInset = 0
+    private var hasPositionedTopOverlays = false
+    private val overlayMoveInterpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
 
     private val isLandscape: Boolean
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -68,6 +72,7 @@ class MainActivity : AppCompatActivity() {
         tvCurrentFloor = findViewById(R.id.tvCurrentFloor)
         tvCurrentFloorSubtitle = findViewById(R.id.tvCurrentFloorSubtitle)
         searchBarCard = findViewById(R.id.searchBarCard)
+        activeFilterBar = findViewById(R.id.activeFilterBar)
         canopyBottomSpacer = findViewById(R.id.canopyBottomSpacer)
         btnResetViewCard = findViewById(R.id.btnResetViewCard)
         btnResetView = findViewById(R.id.btnResetView)
@@ -163,7 +168,6 @@ class MainActivity : AppCompatActivity() {
                 brandLockup.setPadding(pad16 + bars.left, 0, pad10, 0)
                 (brandLockup.layoutParams as ViewGroup.MarginLayoutParams).apply {
                     topMargin = pad10 + bars.top
-                    bottomMargin = pad12
                 }
                 (tvCurrentFloor.layoutParams as ViewGroup.MarginLayoutParams).apply {
                     marginEnd = pad16 + bars.right
@@ -231,6 +235,7 @@ class MainActivity : AppCompatActivity() {
             },
             onStopMoved = { fromIndex, toIndex ->
                 mapViewModel.moveRouteStop(fromIndex, toIndex)
+                mallMapView.setRouteBoothIds(mapViewModel.routeBoothIds)
             },
             onExpandChanged = { expanded ->
                 mapViewModel.isRoutePlannerExpanded = expanded
@@ -252,6 +257,7 @@ class MainActivity : AppCompatActivity() {
                 val boothId = mapViewModel.selectedBoothId ?: return@setup
                 val isFav = mapViewModel.toggleFavorite(boothId)
                 boothSheetController.updateFavoriteState(isFav)
+                mallMapView.setFavoriteBoothIds(mapViewModel.favoriteBoothIds)
                 if (mapViewModel.filterCriteria.favoritesOnly) {
                     refreshSearchAndFilterState(autoScrollToMatch = false)
                 }
@@ -330,6 +336,7 @@ class MainActivity : AppCompatActivity() {
     private fun restoreUiState() {
         floorDockController.selectFloor(mapViewModel.activeFloor)
         legendController.setExpanded(mapViewModel.isLegendExpanded, animate = false)
+        mallMapView.setFavoriteBoothIds(mapViewModel.favoriteBoothIds)
         searchPanelController.setQuerySilently(mapViewModel.searchQuery)
         refreshSearchAndFilterState(autoScrollToMatch = false)
 
@@ -363,6 +370,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshRoutePlannerUi(animate: Boolean = true) {
+        mallMapView.setRouteBoothIds(mapViewModel.routeBoothIds)
         routePlannerController.render(
             stops = mapViewModel.getRouteBooths(),
             selectedBoothId = mapViewModel.selectedBoothId,
@@ -435,19 +443,39 @@ class MainActivity : AppCompatActivity() {
             val fallbackTop = systemTopInset + (64f * density).toInt()
             (canopyBackground.bottom + extraGap).coerceAtLeast(fallbackTop)
         } else {
-            val fallbackTop = systemTopInset + (120f * density).toInt()
-            (topOverlayContainer.height + extraGap).coerceAtLeast(fallbackTop)
-        }
-        (btnResetViewCard.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
-            if (lp.topMargin != targetTop) {
-                lp.topMargin = targetTop
-                btnResetViewCard.layoutParams = lp
+            when {
+                activeFilterBar.visibility == View.VISIBLE && topOverlayContainer.height > 0 ->
+                    topOverlayContainer.height + (2f * density).toInt()
+                searchBarCard.bottom > 0 ->
+                    searchBarCard.bottom + (8f * density).toInt()
+                else ->
+                    systemTopInset + (114f * density).toInt()
             }
         }
-        legendController.updateTopMargin(targetTop)
+        val shouldAnimateMove = hasPositionedTopOverlays && btnResetViewCard.isLaidOut && !isLandscape
+        (btnResetViewCard.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+            if (lp.topMargin != targetTop) {
+                val oldTop = lp.topMargin
+                lp.topMargin = targetTop
+                btnResetViewCard.layoutParams = lp
+                if (shouldAnimateMove) {
+                    btnResetViewCard.animate().cancel()
+                    btnResetViewCard.translationY += (oldTop - targetTop).toFloat()
+                    btnResetViewCard.animate()
+                        .translationY(0f)
+                        .setDuration(220L)
+                        .setInterpolator(overlayMoveInterpolator)
+                        .start()
+                }
+            }
+        }
+        legendController.updateTopMargin(targetTop, animate = shouldAnimateMove)
         searchPanelController.updateDropdownTopMargin(targetTop)
         if (isLandscape && searchBarCard.width > 0) {
             searchPanelController.alignDropdownToSearchBar(searchBarCard.left, searchBarCard.width)
+        }
+        if (topOverlayContainer.height > 0) {
+            hasPositionedTopOverlays = true
         }
     }
 

@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -47,6 +48,8 @@ class SearchPanelController(rootView: View) {
     private var suppressTextChange = false
     private var pendingDebounce: Runnable? = null
     private var lastDropdownSignature: String? = null
+    private var isHidingFilterBar = false
+    private val animInterpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
     private val isLandscape: Boolean
         get() = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -206,6 +209,7 @@ class SearchPanelController(rootView: View) {
 
     fun release() {
         pendingDebounce?.let { etSearch.removeCallbacks(it) }
+        activeFilterBar.animate().cancel()
     }
 
     private fun updateClearButtonVisibility(hasText: Boolean) {
@@ -222,11 +226,44 @@ class SearchPanelController(rootView: View) {
         // Keep topOverlayContainer height steady while typing in the IME dropdown.
         val showBar = hasQueryOrFilter && !isDropdownOpen
         if (!showBar) {
-            activeFilterBar.visibility = View.GONE
+            if (!isDropdownOpen && activeFilterBar.visibility == View.VISIBLE && activeFilterBar.isLaidOut) {
+                if (!isHidingFilterBar) {
+                    isHidingFilterBar = true
+                    activeFilterBar.animate().cancel()
+                    activeFilterBar.animate()
+                        .alpha(0f)
+                        .setDuration(130L)
+                        .setInterpolator(animInterpolator)
+                        .withEndAction {
+                            isHidingFilterBar = false
+                            activeFilterBar.visibility = View.GONE
+                            activeFilterBar.alpha = 1f
+                        }
+                        .start()
+                }
+            } else {
+                activeFilterBar.animate().cancel()
+                isHidingFilterBar = false
+                activeFilterBar.visibility = View.GONE
+                activeFilterBar.alpha = 1f
+            }
             return
         }
 
+        activeFilterBar.animate().cancel()
+        isHidingFilterBar = false
+        val wasHidden = activeFilterBar.visibility != View.VISIBLE
         activeFilterBar.visibility = View.VISIBLE
+        if (wasHidden && searchBarCard.isLaidOut) {
+            activeFilterBar.alpha = 0f
+            activeFilterBar.animate()
+                .alpha(1f)
+                .setDuration(160L)
+                .setInterpolator(animInterpolator)
+                .start()
+        } else {
+            activeFilterBar.alpha = 1f
+        }
         if (matched.isEmpty()) {
             tvActiveFilterCount.text = context.getString(R.string.label_no_results)
             tvActiveFilterCount.setTextColor(ContextCompat.getColor(context, R.color.tile_red_icon))

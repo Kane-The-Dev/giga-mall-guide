@@ -12,6 +12,11 @@
     <string name="label_legend_section_booths">Gian hàng</string>
     <string name="label_legend_section_facilities">Tiện ích</string>
     <string name="label_legend_coming_soon">Sắp khai trương</string>
+    <string name="label_legend_maintenance">Đang bảo trì</string>
+    <string name="label_legend_section_states">Trạng thái &amp; Ký hiệu</string>
+    <string name="label_legend_selected">Đang chọn</string>
+    <string name="label_legend_favorite">Yêu thích</string>
+    <string name="label_legend_route">Điểm lộ trình</string>
     <string name="label_legend_elevator">Thang máy</string>
     <string name="label_legend_escalator">Thang cuốn</string>
     <string name="label_legend_toilet">Nhà vệ sinh</string>

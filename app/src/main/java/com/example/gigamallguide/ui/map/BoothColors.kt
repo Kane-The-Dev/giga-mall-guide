@@ -19,6 +19,12 @@ object BoothColors {
     private val utility = BoothPalette(0xFFFEF9C3.toInt(), 0xFFCA8A04.toInt())
 
     val comingSoon = BoothPalette(0xFFE5E7EB.toInt(), 0xFF9CA3AF.toInt())
+    val maintenance = BoothPalette(0xFFFEE2E2.toInt(), 0xFFDC2626.toInt())
+
+    val selectedFillColor = 0xFFEFF6FF.toInt()
+    val selectedBorderColor = 0xFF1D4ED8.toInt()
+    val favoriteBadgeColor = 0xFFF59E0B.toInt()
+    val routeBadgeColor = 0xFF812F8A.toInt()
 
     val exitBadgeColor = 0xFFDC2626.toInt()
     val toiletBadgeColor = 0xFF2563EB.toInt()
@@ -34,7 +40,10 @@ object BoothColors {
         BoothCategory.UTILITY -> utility
     }
 
-    // Use neutral light gray for coming-soon booths regardless of category.
-    fun paletteOf(booth: Booth): BoothPalette =
-        if (booth.status == BoothStatus.COMING_SOON) comingSoon else paletteOf(booth.category)
+    // Use distinct neutral/red palettes for coming-soon and maintenance booths regardless of category.
+    fun paletteOf(booth: Booth): BoothPalette = when (booth.status) {
+        BoothStatus.COMING_SOON -> comingSoon
+        BoothStatus.MAINTENANCE -> maintenance
+        BoothStatus.OPEN -> paletteOf(booth.category)
+    }
 }

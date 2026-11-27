@@ -426,11 +426,11 @@
           "name": "Gian hàng B1-27",
           "zone": "ZONE_B",
           "category": "FASHION",
-          "status": "COMING_SOON",
+          "status": "MAINTENANCE",
           "isInteractiveStore": true,
-          "description": "Mặt bằng gian hàng tại tầng B1, hiện đang chuẩn bị hoàn thiện để khai trương thương hiệu mới.",
-          "openingHours": "09:30 - 22:00",
-          "keywords": ["sắp khai trương", "mặt bằng"],
+          "description": "Mặt bằng gian hàng tại tầng B1, hiện đang tạm đóng để bảo trì và nâng cấp không gian.",
+          "openingHours": "Tạm ngưng phục vụ",
+          "keywords": ["bảo trì", "nâng cấp", "mặt bằng"],
           "polygon": [[930.7, 400.9], [958.2, 400.9], [958.2, 509.6], [930.7, 509.6]]
         },
         {
@@ -1968,14 +1968,14 @@
         {
           "id": "L4-12",
           "code": "L4-12",
-          "name": "Gian hàng sắp mở",
+          "name": "Gian hàng đang bảo trì",
           "zone": "ZONE_B",
           "category": "FASHION",
-          "status": "COMING_SOON",
+          "status": "MAINTENANCE",
           "isInteractiveStore": true,
-          "description": "Mặt bằng gian hàng tại tầng L4, hiện đang chuẩn bị hoàn thiện để khai trương thương hiệu mới.",
-          "openingHours": "09:30 - 22:00",
-          "keywords": ["sắp khai trương", "mặt bằng"],
+          "description": "Mặt bằng gian hàng tại tầng L4, hiện đang tạm đóng để bảo trì và nâng cấp không gian.",
+          "openingHours": "Tạm ngưng phục vụ",
+          "keywords": ["bảo trì", "nâng cấp", "mặt bằng"],
           "polygon": [
             [1687.3, 306.3], [1741.8, 306.3], [1756.6, 323.4], [1763.8, 335.7], [1769.3, 350.6], [1771.4, 367.7],
             [1771.4, 498.4], [1687.3, 498.4]

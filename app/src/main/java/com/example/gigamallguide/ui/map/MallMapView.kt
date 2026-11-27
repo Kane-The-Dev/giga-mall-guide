@@ -28,9 +28,12 @@ import com.example.gigamallguide.model.FloorMap
 import com.example.gigamallguide.model.MallFloor
 import com.example.gigamallguide.model.MapAnnotation
 import com.example.gigamallguide.model.MapPoint
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 // Single-Canvas map view stacking all mall floors vertically with elastic pan and zoom.
 class MallMapView @JvmOverloads constructor(
@@ -69,6 +72,8 @@ class MallMapView @JvmOverloads constructor(
     private var activeFloor: MallFloor = MallFloor.L1
     private var selectedBoothId: String? = null
     private var filteredBoothIds: Set<String>? = null
+    private var favoriteBoothIds: Set<String> = emptySet()
+    private var routeOrderLabels: Map<String, String> = emptyMap()
 
     var onBoothSelected: ((Booth?) -> Unit)? = null
     var onActiveFloorChanged: ((MallFloor) -> Unit)? = null
@@ -248,6 +253,39 @@ class MallMapView @JvmOverloads constructor(
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
 
+    private val favStarFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#F59E0B")
+        style = Paint.Style.FILL
+    }
+
+    private val favStarStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = 0.22f
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    private val routePinFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#812F8A")
+        style = Paint.Style.FILL
+    }
+
+    private val routePinStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = 0.18f
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    private val routePinNumberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+
+    private val starBadgePath: Path = buildStarBadgePath()
+    private val pinBadgePath: Path = buildPinBadgePath()
+
     // Stack all floors vertically from highest (L8 at top) down to lowest (B2 at bottom).
     fun setFloors(floors: List<FloorMap>, initialFloor: MallFloor = MallFloor.L1) {
         if (floors.isEmpty()) return
@@ -389,6 +427,23 @@ class MallMapView @JvmOverloads constructor(
     fun setFilteredBoothIds(ids: Set<String>?) {
         if (filteredBoothIds == ids) return
         filteredBoothIds = ids
+        invalidate()
+    }
+
+    fun setFavoriteBoothIds(ids: Set<String>) {
+        val next = ids.toSet()
+        if (favoriteBoothIds == next) return
+        favoriteBoothIds = next
+        invalidate()
+    }
+
+    fun setRouteBoothIds(ids: List<String>) {
+        val next = HashMap<String, String>(ids.size)
+        ids.forEachIndexed { index, boothId ->
+            next[boothId] = (index + 1).toString()
+        }
+        if (routeOrderLabels == next) return
+        routeOrderLabels = next
         invalidate()
     }
 
@@ -583,6 +638,8 @@ class MallMapView @JvmOverloads constructor(
             drawMarkers(canvas, block.markers)
         }
 
+        drawBoothBadges(canvas, block)
+
         canvas.restore()
     }
 
@@ -687,22 +744,101 @@ class MallMapView @JvmOverloads constructor(
         canvas.drawPath(path, boothFillPaint)
         canvas.drawPath(path, boothBorderPaint)
 
-        // Draw pre-fitted booth code strictly inside the polygon (horizontal or vertical).
-        if (labelSize > 0f) {
-            boothLabelPaint.textSize = labelSize
-            boothLabelPaint.alpha = if (dimmed) 60 else 255
-            val textOffsetY = -(boothLabelPaint.descent() + boothLabelPaint.ascent()) / 2f
-            val lx = booth.labelPoint.x
-            val ly = booth.labelPoint.y
-            if (isVertical) {
-                canvas.save()
-                canvas.rotate(-90f, lx, ly)
-                canvas.drawText(booth.code, lx, ly + textOffsetY, boothLabelPaint)
-                canvas.restore()
-            } else {
-                canvas.drawText(booth.code, lx, ly + textOffsetY, boothLabelPaint)
+        // Draw pre-fitted booth code strictly inside the polygon when readable and not replaced by a badge.
+        val hasBadge = booth.id in favoriteBoothIds || booth.id in routeOrderLabels
+        if (!hasBadge && labelSize > 0f) {
+            val density = resources.displayMetrics.density
+            val screenTextPx = labelSize * viewport.scale
+            val hidePx = LABEL_HIDE_DP * density
+            if (screenTextPx >= hidePx) {
+                val fullPx = LABEL_FULL_ALPHA_DP * density
+                val lodFactor = ((screenTextPx - hidePx) / (fullPx - hidePx)).coerceIn(0f, 1f)
+                val baseAlpha = if (dimmed) 60 else 255
+                boothLabelPaint.textSize = labelSize
+                boothLabelPaint.alpha = (baseAlpha * lodFactor).toInt()
+                val textOffsetY = -(boothLabelPaint.descent() + boothLabelPaint.ascent()) / 2f
+                val lx = booth.labelPoint.x
+                val ly = booth.labelPoint.y
+                if (isVertical) {
+                    canvas.save()
+                    canvas.rotate(-90f, lx, ly)
+                    canvas.drawText(booth.code, lx, ly + textOffsetY, boothLabelPaint)
+                    canvas.restore()
+                } else {
+                    canvas.drawText(booth.code, lx, ly + textOffsetY, boothLabelPaint)
+                }
             }
         }
+    }
+
+    // Draw dynamic-scaling Favorite stars and numbered Route pins replacing booth ID labels.
+    private fun drawBoothBadges(canvas: Canvas, block: FloorRenderBlock) {
+        if (favoriteBoothIds.isEmpty() && routeOrderLabels.isEmpty()) return
+
+        val desiredRadiusPx = BADGE_RADIUS_DP * resources.displayMetrics.density
+        val baseRadius = (desiredRadiusPx / viewport.scale).coerceIn(BADGE_MIN_WORLD_RADIUS, BADGE_MAX_WORLD_RADIUS)
+        val filterSet = filteredBoothIds
+        val booths = block.booths
+
+        for (i in booths.indices) {
+            val booth = booths[i]
+            val isFav = booth.id in favoriteBoothIds
+            val orderLabel = routeOrderLabels[booth.id]
+            if (!isFav && orderLabel == null) continue
+
+            val dimmed = filterSet != null && booth.id !in filterSet
+            val badgeAlpha = if (dimmed) 72 else 255
+            val lx = booth.labelPoint.x
+            val ly = booth.labelPoint.y
+
+            when {
+                isFav && orderLabel != null -> {
+                    val shift = baseRadius * 0.96f
+                    drawStarBadge(canvas, lx - shift, ly, baseRadius * 0.92f, badgeAlpha)
+                    drawRoutePinBadge(canvas, lx + shift, ly, baseRadius, orderLabel, badgeAlpha)
+                }
+                isFav -> {
+                    drawStarBadge(canvas, lx, ly, baseRadius * 0.96f, badgeAlpha)
+                }
+                orderLabel != null -> {
+                    drawRoutePinBadge(canvas, lx, ly, baseRadius, orderLabel, badgeAlpha)
+                }
+            }
+        }
+    }
+
+    private fun drawStarBadge(canvas: Canvas, cx: Float, cy: Float, radius: Float, alpha: Int) {
+        favStarStrokePaint.alpha = alpha
+        favStarFillPaint.alpha = alpha
+        canvas.save()
+        canvas.translate(cx, cy)
+        canvas.scale(radius, radius)
+        canvas.drawPath(starBadgePath, favStarStrokePaint)
+        canvas.drawPath(starBadgePath, favStarFillPaint)
+        canvas.restore()
+    }
+
+    private fun drawRoutePinBadge(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        label: String,
+        alpha: Int
+    ) {
+        routePinStrokePaint.alpha = alpha
+        routePinFillPaint.alpha = alpha
+        canvas.save()
+        canvas.translate(cx, cy)
+        canvas.scale(radius, radius)
+        canvas.drawPath(pinBadgePath, routePinStrokePaint)
+        canvas.drawPath(pinBadgePath, routePinFillPaint)
+        canvas.restore()
+
+        routePinNumberPaint.alpha = alpha
+        routePinNumberPaint.textSize = radius * (if (label.length >= 2) 0.80f else 0.98f)
+        val textOffsetY = -(routePinNumberPaint.descent() + routePinNumberPaint.ascent()) / 2f
+        canvas.drawText(label, cx, cy + PIN_HEAD_CENTER_Y * radius + textOffsetY, routePinNumberPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -1075,5 +1211,36 @@ class MallMapView @JvmOverloads constructor(
         private const val LABEL_FIT_MARGIN = 1.18f
         private const val VERTICAL_LABEL_GAIN = 1.35f
         private const val VERTICAL_LABEL_THRESHOLD = 12f
+        private const val LABEL_HIDE_DP = 4.0f
+        private const val LABEL_FULL_ALPHA_DP = 5.5f
+        private const val BADGE_RADIUS_DP = 13f
+        private const val BADGE_MIN_WORLD_RADIUS = 12f
+        private const val BADGE_MAX_WORLD_RADIUS = 42f
+        private const val PIN_HEAD_CENTER_Y = -0.22f
+
+        private fun buildStarBadgePath(): Path {
+            val path = Path()
+            val outer = 1.0f
+            val inner = 0.45f
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) outer else inner
+                val angle = -PI / 2.0 + i * (PI / 5.0)
+                val x = (r * cos(angle)).toFloat()
+                val y = (r * sin(angle)).toFloat()
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            return path
+        }
+
+        private fun buildPinBadgePath(): Path {
+            return Path().apply {
+                val oval = RectF(-0.78f, -1.0f, 0.78f, 0.56f)
+                arcTo(oval, 145f, 250f, false)
+                cubicTo(0.45f, 0.50f, 0.16f, 0.80f, 0f, 1.08f)
+                cubicTo(-0.16f, 0.80f, -0.45f, 0.50f, -0.639f, 0.227f)
+                close()
+            }
+        }
     }
 }

@@ -248,7 +248,7 @@ class MapViewport(
     fun worldToScreenY(worldY: Float): Float = worldY * scale + offsetY
 
     companion object {
-        private const val MIN_SCALE_MULTIPLIER = 0.45f
+        private const val MIN_SCALE_MULTIPLIER = 0.90f
         private const val DEFAULT_SCALE_MULTIPLIER = 1.45f
         private const val MAX_SCALE_MULTIPLIER = 14.0f
         private const val MAX_OVERSCROLL_RATIO = 0.30f

@@ -1,5 +1,6 @@
 package com.example.gigamallguide.ui.overlay
 
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
@@ -121,11 +122,21 @@ class LegendController(rootView: View) {
         }
     }
 
-    fun updateTopMargin(topMarginPx: Int) {
+    fun updateTopMargin(topMarginPx: Int, animate: Boolean = false) {
         val lp = legendCard.layoutParams as ViewGroup.MarginLayoutParams
         if (lp.topMargin != topMarginPx) {
+            val oldTop = lp.topMargin
             lp.topMargin = topMarginPx
             legendCard.layoutParams = lp
+            if (animate && legendCard.isLaidOut) {
+                legendCard.animate().cancel()
+                legendCard.translationY += (oldTop - topMarginPx).toFloat()
+                legendCard.animate()
+                    .translationY(0f)
+                    .setDuration(220L)
+                    .setInterpolator(animInterpolator)
+                    .start()
+            }
         }
     }
 
@@ -152,7 +163,14 @@ class LegendController(rootView: View) {
             legendItemsContainer.addView(tv)
         }
 
-        fun addSwatchRow(label: String, fill: Int, stroke: Int, iconRes: Int? = null) {
+        fun addSwatchRow(
+            label: String,
+            fill: Int,
+            stroke: Int,
+            iconRes: Int? = null,
+            iconTint: Int? = null,
+            strokeWidthDp: Float = 1.4f
+        ) {
             val row = inflater.inflate(R.layout.item_legend_entry, legendItemsContainer, false)
             val card = row.findViewById<MaterialCardView>(R.id.legendSwatchCard)
             val icon = row.findViewById<ImageView>(R.id.legendSwatchIcon)
@@ -160,13 +178,29 @@ class LegendController(rootView: View) {
 
             card.setCardBackgroundColor(fill)
             card.strokeColor = stroke
+            card.strokeWidth = (strokeWidthDp * density).toInt().coerceAtLeast(1)
             card.radius = 7f * density
             if (iconRes != null) {
                 icon.setImageResource(iconRes)
+                icon.imageTintList = iconTint?.let { ColorStateList.valueOf(it) }
                 icon.visibility = View.VISIBLE
             }
             text.text = label
             legendItemsContainer.addView(row)
+        }
+
+        fun addDivider() {
+            val divider = View(context).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    (164f * density).toInt(),
+                    (1f * density).toInt().coerceAtLeast(1)
+                ).apply {
+                    topMargin = (6f * density).toInt()
+                    bottomMargin = (5f * density).toInt()
+                }
+                setBackgroundColor(dividerColor)
+            }
+            legendItemsContainer.addView(divider)
         }
 
         addSectionTitle(context.getString(R.string.label_legend_section_booths))
@@ -176,18 +210,34 @@ class LegendController(rootView: View) {
         }
         val cs = BoothColors.comingSoon
         addSwatchRow(context.getString(R.string.label_legend_coming_soon), cs.fill, cs.stroke)
+        val mt = BoothColors.maintenance
+        addSwatchRow(context.getString(R.string.label_legend_maintenance), mt.fill, mt.stroke)
 
-        val divider = View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                (164f * density).toInt(),
-                (1f * density).toInt().coerceAtLeast(1)
-            ).apply {
-                topMargin = (6f * density).toInt()
-                bottomMargin = (5f * density).toInt()
-            }
-            setBackgroundColor(dividerColor)
-        }
-        legendItemsContainer.addView(divider)
+        addDivider()
+
+        addSectionTitle(context.getString(R.string.label_legend_section_states))
+        addSwatchRow(
+            context.getString(R.string.label_legend_selected),
+            BoothColors.selectedFillColor,
+            BoothColors.selectedBorderColor,
+            strokeWidthDp = 2.2f
+        )
+        addSwatchRow(
+            context.getString(R.string.label_legend_favorite),
+            BoothColors.favoriteBadgeColor,
+            Color.WHITE,
+            R.drawable.ic_star_filled,
+            iconTint = Color.WHITE
+        )
+        addSwatchRow(
+            context.getString(R.string.label_legend_route),
+            BoothColors.routeBadgeColor,
+            Color.WHITE,
+            R.drawable.ic_map_pin,
+            iconTint = Color.WHITE
+        )
+
+        addDivider()
 
         addSectionTitle(context.getString(R.string.label_legend_section_facilities))
         addSwatchRow(
