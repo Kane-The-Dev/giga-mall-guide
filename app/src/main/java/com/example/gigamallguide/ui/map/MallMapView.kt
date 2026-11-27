@@ -6,8 +6,10 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
@@ -47,10 +49,9 @@ class MallMapView @JvmOverloads constructor(
         val height: Float,
         val extraTop: Float,
         val extraBottom: Float,
+        val frameRect: RectF,
         val outlinePath: Path,
         val outerRoadsPath: Path,
-        val voidsPath: Path,
-        val roomsPath: Path,
         val wallsPath: Path,
         val detailsPath: Path,
         val markers: List<FacilityMarker>,
@@ -143,16 +144,6 @@ class MallMapView @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
     }
 
-    private val voidFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#E6ECF2")
-        style = Paint.Style.FILL
-    }
-
-    private val roomFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#F1F5F9")
-        style = Paint.Style.FILL
-    }
-
     private val archWallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#64748B")
         style = Paint.Style.STROKE
@@ -204,10 +195,18 @@ class MallMapView @JvmOverloads constructor(
     private val exitIcon: Drawable? = ContextCompat.getDrawable(context, R.drawable.ic_facility_exit)?.mutate()
 
     private val floorHeaderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#64748B")
-        textSize = 48f
+        color = Color.parseColor("#475569")
+        textSize = 46f
         textAlign = Paint.Align.LEFT
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+
+    private val floorFramePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#94A3B8")
+        style = Paint.Style.STROKE
+        strokeWidth = 3.5f
+        strokeCap = Paint.Cap.ROUND
+        pathEffect = DashPathEffect(floatArrayOf(22f, 16f), 0f)
     }
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -266,8 +265,12 @@ class MallMapView @JvmOverloads constructor(
             maxExtraRight = max(maxExtraRight, m[2])
         }
 
-        val worldWidth = maxExtraLeft + maxBuildingWidth + maxExtraRight
-        var cursorY = FLOOR_HEADER_SPACE
+        val contentLeft = FLOOR_WORLD_MARGIN + FLOOR_FRAME_PADDING_X
+        val worldWidth = FLOOR_WORLD_MARGIN * 2f + FLOOR_FRAME_PADDING_X * 2f +
+            maxExtraLeft + maxBuildingWidth + maxExtraRight
+        val frameLeft = FLOOR_WORLD_MARGIN
+        val frameRight = worldWidth - FLOOR_WORLD_MARGIN
+        var cursorY = FLOOR_WORLD_MARGIN
         val blocks = ArrayList<FloorRenderBlock>(orderedTopToBottom.size)
         for (i in orderedTopToBottom.indices) {
             val floorMap = orderedTopToBottom[i]
@@ -275,8 +278,11 @@ class MallMapView @JvmOverloads constructor(
             val extraBottom = margins[i][3]
             val arch = floorMap.architecture
 
-            cursorY += extraTop
-            val originX = maxExtraLeft + (maxBuildingWidth - floorMap.width) / 2f
+            val frameTop = cursorY
+            val originY = frameTop + FLOOR_HEADER_BAND + extraTop
+            val frameBottom = originY + floorMap.height + extraBottom + FLOOR_FRAME_PADDING_BOTTOM
+            val originX = contentLeft + maxExtraLeft + (maxBuildingWidth - floorMap.width) / 2f
+            val frameRect = RectF(frameLeft, frameTop, frameRight, frameBottom)
             val outlinePath = if (floorMap.outline.size >= 3) {
                 buildPolygonPath(floorMap.outline)
             } else {
@@ -302,15 +308,14 @@ class MallMapView @JvmOverloads constructor(
                     floor = floorMap.floor,
                     headerLabel = "${floorMap.floor.code} • ${floorMap.floor.title}",
                     originX = originX,
-                    originY = cursorY,
+                    originY = originY,
                     width = floorMap.width,
                     height = floorMap.height,
                     extraTop = extraTop,
                     extraBottom = extraBottom,
+                    frameRect = frameRect,
                     outlinePath = outlinePath,
                     outerRoadsPath = buildPolylinesPath(arch.outerRoads),
-                    voidsPath = buildPolygonGroupPath(arch.voids),
-                    roomsPath = buildPolygonGroupPath(arch.rooms),
                     wallsPath = buildPolylinesPath(arch.walls),
                     detailsPath = buildPolylinesPath(arch.details),
                     markers = arch.markers,
@@ -321,18 +326,20 @@ class MallMapView @JvmOverloads constructor(
                     boothLabelVertical = labelVertical
                 )
             )
-            cursorY += floorMap.height + extraBottom + FLOOR_GAP
+            cursorY = frameBottom + FLOOR_GAP
         }
 
         floorBlocks = blocks
         activeFloor = initialFloor
-        val totalHeight = (cursorY - FLOOR_GAP).coerceAtLeast(refHeight)
-        val initialCenterY = findBlock(initialFloor)?.centerY ?: (totalHeight / 2f)
+        val totalHeight = (cursorY - FLOOR_GAP + FLOOR_WORLD_MARGIN).coerceAtLeast(refHeight)
+        val initialBlock = findBlock(initialFloor)
+        val initialCenterY = initialBlock?.centerY ?: (totalHeight / 2f)
+        val singleFloorHeight = initialBlock?.frameRect?.height() ?: refHeight
 
         viewport.setWorldBounds(
             width = worldWidth,
             height = totalHeight,
-            singleFloorHeight = refHeight,
+            singleFloorHeight = singleFloorHeight,
             initialFocusY = initialCenterY
         )
         invalidate()
@@ -397,8 +404,8 @@ class MallMapView @JvmOverloads constructor(
         // Draw only floors intersecting the visible screen range.
         for (i in floorBlocks.indices) {
             val block = floorBlocks[i]
-            if (block.originY + block.height + block.extraBottom < visibleTopWorldY ||
-                block.originY - block.extraTop - FLOOR_HEADER_SPACE > visibleBottomWorldY
+            if (block.frameRect.bottom < visibleTopWorldY ||
+                block.frameRect.top > visibleBottomWorldY
             ) {
                 continue
             }
@@ -409,10 +416,17 @@ class MallMapView @JvmOverloads constructor(
     }
 
     private fun drawFloorBlock(canvas: Canvas, block: FloorRenderBlock) {
+        // Draw dashed rounded frame enclosing both the floor label and its geometry.
+        canvas.drawRoundRect(
+            block.frameRect,
+            FLOOR_FRAME_CORNER_RADIUS,
+            FLOOR_FRAME_CORNER_RADIUS,
+            floorFramePaint
+        )
         canvas.drawText(
             block.headerLabel,
-            block.originX + 40f,
-            block.originY - block.extraTop - FLOOR_LABEL_OFFSET_Y,
+            block.frameRect.left + FLOOR_LABEL_INSET_X,
+            block.frameRect.top + FLOOR_LABEL_BASELINE_Y,
             floorHeaderPaint
         )
 
@@ -429,16 +443,10 @@ class MallMapView @JvmOverloads constructor(
 
         canvas.drawPath(block.outlinePath, floorFillPaint)
 
-        // Clip floor grid, voids, utility room fills, and booths inside the building outline.
+        // Clip floor grid and booths inside the white building outline.
         canvas.save()
         canvas.clipPath(block.outlinePath)
         drawGrid(canvas, block.width, block.height)
-        if (!block.voidsPath.isEmpty) {
-            canvas.drawPath(block.voidsPath, voidFillPaint)
-        }
-        if (!block.roomsPath.isEmpty) {
-            canvas.drawPath(block.roomsPath, roomFillPaint)
-        }
         val selectedIndex = drawBooths(canvas, block)
         canvas.restore()
 
@@ -884,20 +892,6 @@ class MallMapView @JvmOverloads constructor(
         }
     }
 
-    private fun buildPolygonGroupPath(polygons: List<List<MapPoint>>): Path {
-        return Path().apply {
-            for (i in polygons.indices) {
-                val pts = polygons[i]
-                if (pts.size < 3) continue
-                moveTo(pts[0].x, pts[0].y)
-                for (j in 1 until pts.size) {
-                    lineTo(pts[j].x, pts[j].y)
-                }
-                close()
-            }
-        }
-    }
-
     private fun buildPolylinesPath(polylines: List<ArchPolyline>): Path {
         return Path().apply {
             for (i in polylines.indices) {
@@ -932,9 +926,14 @@ class MallMapView @JvmOverloads constructor(
 
     companion object {
         private const val GRID_STEP = 100f
-        private const val FLOOR_HEADER_SPACE = 80f
-        private const val FLOOR_GAP = 180f
-        private const val FLOOR_LABEL_OFFSET_Y = 24f
+        private const val FLOOR_HEADER_BAND = 92f
+        private const val FLOOR_LABEL_INSET_X = 40f
+        private const val FLOOR_LABEL_BASELINE_Y = 62f
+        private const val FLOOR_FRAME_PADDING_X = 48f
+        private const val FLOOR_FRAME_PADDING_BOTTOM = 44f
+        private const val FLOOR_FRAME_CORNER_RADIUS = 44f
+        private const val FLOOR_WORLD_MARGIN = 48f
+        private const val FLOOR_GAP = 140f
         private const val SNAP_BACK_DURATION_MS = 350L
         private const val FLOOR_SCROLL_DURATION_MS = 380L
         private const val BORDER_HIT_TOLERANCE = 3f

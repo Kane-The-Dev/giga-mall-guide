@@ -5,20 +5,20 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingVertical="2.5dp">
+    android:paddingVertical="3dp">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/legendSwatchCard"
-        android:layout_width="15dp"
-        android:layout_height="15dp"
-        app:cardCornerRadius="4dp"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        app:cardCornerRadius="7dp"
         app:cardElevation="0dp"
-        app:strokeWidth="1.2dp">
+        app:strokeWidth="1.4dp">
 
         <ImageView
             android:id="@+id/legendSwatchIcon"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
+            android:layout_width="9dp"
+            android:layout_height="9dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:visibility="gone" />
@@ -28,9 +28,9 @@
         android:id="@+id/legendItemLabel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="7dp"
+        android:layout_marginStart="8dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="11sp" />
+        android:textColor="@color/brand_ink"
+        android:textSize="11.5sp" />
 </LinearLayout>

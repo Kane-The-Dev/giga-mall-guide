@@ -1,7 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.GigaMallGuide" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+    <!-- Keep bright indoor map UI consistent even when system Dark Mode is enabled -->
+    <style name="Base.Theme.GigaMallGuide" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/brand_violet</item>
+        <item name="colorSecondary">@color/brand_magenta</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorOnSurface">@color/brand_ink</item>
+        <item name="colorOnSurfaceVariant">@color/brand_muted</item>
+        <item name="colorOutlineVariant">@color/brand_border_soft</item>
     </style>
 </resources>

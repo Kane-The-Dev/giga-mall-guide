@@ -35,6 +35,13 @@ app/src/main/java/com/example/gigamallguide/
         └── MallMapView.kt        # Custom View vẽ sơ đồ trên Canvas và nhận cảm ứng
 ```
 
+## DISCLAIMER
+
+- Đây là dự án học tập phi thương mại được thực hiện cho bài thi giữa kỳ môn **Phát triển phần mềm cho thiết bị di động**, không liên kết, không được tài trợ và không đại diện chính thức cho Trung tâm Thương mại GigaMall Thủ Đức hay bất kỳ thương hiệu nào xuất hiện trong ứng dụng.
+- Mọi tên thương hiệu, logo, bảng màu nhận diện, sơ đồ mặt bằng tham khảo và tên gian hàng đều thuộc quyền sở hữu trí tuệ của chủ sở hữu tương ứng, chỉ được sử dụng cho mục đích học thuật và minh họa kỹ thuật.
+- Thông tin gian hàng (giờ mở cửa, mô tả, trạng thái hoạt động) là dữ liệu giả lập (Mock Data) tham khảo từ nguồn công khai và có thể không phản ánh chính xác tình trạng thực tế.
+- Nếu chủ sở hữu bản quyền có yêu cầu gỡ bỏ bất kỳ nội dung hoặc tài sản nào, tác giả sẽ lập tức tiếp nhận và xóa bỏ.
+
 ---
 
 ## Nhật ký sử dụng AI
@@ -94,3 +101,21 @@ app/src/main/java/com/example/gigamallguide/
 - **Kiểm tra**:
   - Đối chiếu và bổ sung đủ 10 tầng (`B2` đến `L8`), trích xuất thành công 361 đối tượng (230 gian hàng và 131 tiện ích/văn phòng), xử lý 6 gian hàng thiếu màu nền trong SVG gốc và gom các ký hiệu tiện ích về hình chữ nhật gọn.
   - Xóa toàn bộ script trích xuất tạm sau khi xuất JSON và biên dịch thành công bằng `./gradlew assembleDebug`.
+
+### 5. Đề xuất và triển khai lại giao diện người dùng
+
+- **Công cụ**: Google Antigravity
+- **Nội dung prompt**:
+  > $huashu-design đề xuất lại cho tôi UI mới cho ứng dụng đi, bảng màu bạn có thể tham khảo của logo GigaMall. Vẫn giữ nguyên các tính năng chính gồm:
+  > - Chuyển tầng
+  > - Bảng legend
+  > - Tầng mình đang ở
+  > - Bảng thông tin chi tiết nơi đang chọn
+  > - Thang tìm kiếm ở trên (có nút filter và avatar người dùng, tạm thời chưa làm gì hết)
+- **Phạm vi chỉnh sửa**:
+  - Tạo mới: `ic_gigamall_mark.xml`, `ic_search.xml`, `ic_sliders_horizontal.xml`, `ic_user.xml`, `ic_info.xml`, `bg_brand_canopy.xml`, `bg_floor_badge_canopy.xml`, `bg_filter_pill.xml`, `bg_avatar_gradient.xml`, `bg_floor_pill_active.xml`, `bg_floor_pill_inactive.xml`, `bg_sheet_handle.xml`
+  - Chỉnh sửa: `colors.xml`, `themes.xml`, `values-night/themes.xml`, `strings.xml`, `activity_main.xml`, `item_legend_entry.xml`, `MainActivity.kt`
+  - Dọn dẹp: xóa `item_floor_spinner.xml` không còn sử dụng và thư mục bản mẫu thiết kế tạm
+- **Kiểm tra**:
+  - Chọn phương án mái vòm chuyển sắc tím hồng của GigaMall, giữ nguyên hoàn toàn phần vẽ `Canvas` của bản đồ, căn chỉnh lại lề edge-to-edge cho thanh trạng thái, thanh tìm kiếm, bảng chú thích, thanh chọn tầng dạng viên thuốc ở đáy và Bottom Sheet 3 ô thông tin.
+  - Biên dịch thành công bằng `./gradlew assembleDebug` không lỗi và không cảnh báo.

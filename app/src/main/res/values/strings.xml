@@ -1,18 +1,25 @@
 <resources>
     <string name="app_name">GigaMallGuide</string>
-    <string name="cd_floor_down">Floor down</string>
-    <string name="cd_floor_up">Floor up</string>
-    <string name="cd_close_sheet">Close booth details</string>
-    <string name="cd_toggle_legend">Toggle map legend</string>
+    <string name="brand_title">GigaMall</string>
+    <string name="hint_search_mall">Tìm cửa hàng, ẩm thực...</string>
+    <string name="cd_search">Tìm kiếm gian hàng</string>
+    <string name="cd_filter">Bộ lọc danh mục</string>
+    <string name="cd_user_profile">Tài khoản người dùng</string>
+    <string name="cd_close_sheet">Đóng chi tiết gian hàng</string>
+    <string name="cd_toggle_legend">Đóng mở bảng chú thích</string>
     <string name="label_legend">Chú thích</string>
+    <string name="label_legend_section_booths">Gian hàng</string>
+    <string name="label_legend_section_facilities">Tiện ích</string>
     <string name="label_legend_coming_soon">Sắp khai trương</string>
     <string name="label_legend_elevator">Thang máy</string>
     <string name="label_legend_escalator">Thang cuốn</string>
     <string name="label_legend_toilet">Nhà vệ sinh</string>
     <string name="label_legend_exit">Lối thoát hiểm</string>
-    <string name="label_opening_hours">Giờ mở cửa</string>
-    <string name="label_location">Vị trí</string>
-    <string name="label_description">Giới thiệu</string>
-    <string name="label_keywords">Từ khóa</string>
+    <string name="label_tile_location">Vị trí</string>
+    <string name="label_tile_hours">Mở cửa</string>
+    <string name="label_tile_status">Trạng thái</string>
+    <string name="label_about_booth">Về gian hàng này</string>
+    <string name="action_add_to_itinerary">Thêm vào lộ trình</string>
+    <string name="cd_favorite_booth">Đánh dấu yêu thích</string>
     <string name="hint_expand_details">Kéo lên để xem chi tiết</string>
 </resources>
