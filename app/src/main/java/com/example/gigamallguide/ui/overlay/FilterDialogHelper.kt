@@ -121,6 +121,7 @@ object FilterDialogHelper {
         dialog.behavior.skipCollapsed = true
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         dialog.show()
+        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.elevation = 0f
 
         filterScroll.post {
             val maxH = (context.resources.displayMetrics.heightPixels * 0.56f).toInt()

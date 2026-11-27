@@ -238,7 +238,7 @@
             android:layout_height="44dp"
             android:layout_marginStart="10dp"
             android:layout_weight="1.8"
-            android:background="@drawable/bg_btn_itinerary"
+            android:background="@drawable/bg_btn_route"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"

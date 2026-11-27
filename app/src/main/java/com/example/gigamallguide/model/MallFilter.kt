@@ -1,6 +1,7 @@
 package com.example.gigamallguide.model
 
 import java.text.Normalizer
+import java.util.Locale
 
 // Multi-criteria filter state for booths across category, floor, zone, status, and favorites.
 data class MallFilterCriteria(
@@ -41,15 +42,26 @@ data class MallFilterCriteria(
 // Accent-insensitive Vietnamese search and relevance ranking across booth names, codes, and keywords.
 object MallSearchEngine {
 
+    private data class IndexedBooth(
+        val normName: String,
+        val nameWords: List<String>,
+        val normCode: String,
+        val normKeywords: List<String>,
+        val keywordWords: List<String>,
+        val normMeta: String
+    )
+
     private val DIACRITIC_REGEX = Regex("\\p{Mn}+")
     private val WHITESPACE_REGEX = Regex("\\s+")
+    private val WORD_SPLIT_REGEX = Regex("[\\s/&,-]+")
+    private val indexCache = HashMap<String, IndexedBooth>()
 
     fun normalize(input: String): String {
         val noMarks = Normalizer.normalize(input, Normalizer.Form.NFD)
             .replace(DIACRITIC_REGEX, "")
             .replace('\u0111', 'd')
             .replace('\u0110', 'd')
-        return noMarks.lowercase().trim().replace(WHITESPACE_REGEX, " ")
+        return noMarks.lowercase(Locale.ROOT).trim().replace(WHITESPACE_REGEX, " ")
     }
 
     fun filterAndRank(
@@ -67,7 +79,8 @@ object MallSearchEngine {
         val tokens = normQuery.split(" ").filter { it.isNotEmpty() }
         val scored = ArrayList<Pair<Booth, Int>>(filtered.size)
         for (booth in filtered) {
-            val score = scoreBooth(booth, normQuery, tokens)
+            val entry = indexCache.getOrPut(booth.id) { buildIndex(booth) }
+            val score = scoreBooth(entry, normQuery, tokens)
             if (score > 0) {
                 scored.add(booth to score)
             }
@@ -80,51 +93,77 @@ object MallSearchEngine {
         return scored.map { it.first }
     }
 
-    private fun scoreBooth(booth: Booth, normQuery: String, tokens: List<String>): Int {
+    private fun buildIndex(booth: Booth): IndexedBooth {
         val normName = normalize(booth.name)
         val normCode = normalize(booth.code)
-        val normKeywords = booth.keywords.map { normalize(it) }
+        val normKeywords = booth.keywords.map { normalize(it) }.filter { it.isNotEmpty() }
+        val keywordWords = normKeywords.flatMap { it.split(WORD_SPLIT_REGEX) }.filter { it.isNotEmpty() }
         val normMeta = "${normalize(booth.category.displayName)} ${normalize(booth.zone.title)} ${normalize(booth.floor.code)}"
-        val nameWords = normName.split(" ")
+        return IndexedBooth(
+            normName = normName,
+            nameWords = normName.split(WORD_SPLIT_REGEX).filter { it.isNotEmpty() },
+            normCode = normCode,
+            normKeywords = normKeywords,
+            keywordWords = keywordWords,
+            normMeta = normMeta
+        )
+    }
 
+    private fun scoreBooth(entry: IndexedBooth, normQuery: String, tokens: List<String>): Int {
         var score = 0
-        if (normName == normQuery || normCode == normQuery) score += 1000
-        if (normName.startsWith(normQuery)) score += 500
-        if (normCode.startsWith(normQuery)) score += 420
-        if (normName.contains(normQuery)) score += 300
-        if (normKeywords.any { it == normQuery }) score += 260
-        if (normKeywords.any { it.contains(normQuery) }) score += 180
+        if (entry.normName == normQuery || entry.normCode == normQuery) score += 1000
+        if (entry.normName.startsWith(normQuery)) score += 500
+        if (entry.normCode.startsWith(normQuery)) score += 420
+        if (entry.normName.contains(normQuery)) score += 300
+        if (entry.normKeywords.any { it == normQuery }) score += 260
+        if (entry.normKeywords.any { it.contains(normQuery) }) score += 180
 
         var matchedTokens = 0
         for (token in tokens) {
             var tokenMatched = false
-            if (nameWords.any { it.startsWith(token) }) {
-                score += 90
-                tokenMatched = true
-            } else if (normName.contains(token)) {
-                score += 60
-                tokenMatched = true
+            when {
+                entry.nameWords.any { it == token } -> {
+                    score += 120
+                    tokenMatched = true
+                }
+                entry.nameWords.any { it.startsWith(token) } -> {
+                    score += 90
+                    tokenMatched = true
+                }
+                entry.normName.contains(token) -> {
+                    score += 60
+                    tokenMatched = true
+                }
             }
-            if (normCode.contains(token)) {
+            if (entry.normCode.contains(token)) {
                 score += 70
                 tokenMatched = true
             }
-            if (normKeywords.any { it == token }) {
-                score += 80
-                tokenMatched = true
-            } else if (normKeywords.any { it.contains(token) }) {
-                score += 45
-                tokenMatched = true
+            when {
+                entry.normKeywords.any { it == token } -> {
+                    score += 95
+                    tokenMatched = true
+                }
+                entry.keywordWords.any { it == token || it.startsWith(token) } -> {
+                    score += 75
+                    tokenMatched = true
+                }
+                entry.normKeywords.any { it.contains(token) } -> {
+                    score += 45
+                    tokenMatched = true
+                }
             }
-            if (!tokenMatched && normMeta.contains(token)) {
+            if (!tokenMatched && entry.normMeta.contains(token)) {
                 score += 20
+                tokenMatched = true
             }
             if (tokenMatched) {
                 matchedTokens++
             }
         }
 
-        if (tokens.size > 1 && matchedTokens == tokens.size) {
+        if (tokens.size > 1) {
+            if (matchedTokens < tokens.size) return 0
             score += 150
         }
         return score

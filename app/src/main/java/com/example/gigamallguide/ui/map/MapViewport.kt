@@ -32,6 +32,8 @@ class MapViewport(
         private set
     var fitScale: Float = 1f
         private set
+    var defaultScale: Float = 1f
+        private set
 
     var isInitialized: Boolean = false
         private set
@@ -70,9 +72,10 @@ class MapViewport(
 
         minScale = fitScale * MIN_SCALE_MULTIPLIER
         maxScale = fitScale * MAX_SCALE_MULTIPLIER
+        defaultScale = (fitScale * DEFAULT_SCALE_MULTIPLIER).coerceIn(minScale, maxScale)
 
         if (!isInitialized) {
-            scale = fitScale
+            scale = defaultScale
             offsetX = (viewWidth - worldWidth * scale) / 2f
             offsetY = (viewHeight / 2f) - initialFocusWorldY * scale
             offsetX = clampedOffsetX()
@@ -224,6 +227,7 @@ class MapViewport(
 
     companion object {
         private const val MIN_SCALE_MULTIPLIER = 0.45f
+        private const val DEFAULT_SCALE_MULTIPLIER = 1.45f
         private const val MAX_SCALE_MULTIPLIER = 14.0f
         private const val MAX_OVERSCROLL_RATIO = 0.30f
         private const val ELASTIC_DAMPING = 0.6f

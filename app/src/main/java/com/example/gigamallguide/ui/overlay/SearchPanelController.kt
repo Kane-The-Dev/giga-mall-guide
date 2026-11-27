@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -44,6 +45,7 @@ class SearchPanelController(rootView: View) {
     private var isDropdownOpen = false
     private var suppressTextChange = false
     private var pendingDebounce: Runnable? = null
+    private var lastDropdownSignature: String? = null
 
     private var onQueryChangedCallback: ((String) -> Unit)? = null
     private var onClearAllCallback: (() -> Unit)? = null
@@ -81,10 +83,12 @@ class SearchPanelController(rootView: View) {
             onQueryChangedCallback?.invoke(query)
         }
 
-        etSearch.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+        etSearch.setOnEditorActionListener { _, actionId, event ->
+            val isSearchAction = actionId == EditorInfo.IME_ACTION_SEARCH
+            val isEnterDown = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+            if (isSearchAction || isEnterDown) {
                 hideKeyboard()
-                isDropdownOpen = true
+                isDropdownOpen = etSearch.text?.isNotBlank() == true
                 etSearch.removeCallbacks(debounceTask)
                 onQueryChangedCallback?.invoke(etSearch.text?.toString().orEmpty())
                 true
@@ -196,7 +200,7 @@ class SearchPanelController(rootView: View) {
     ) {
         val hasQueryOrFilter = criteria.isActive || query.isNotBlank()
         // Keep topOverlayContainer height steady while typing in the IME dropdown.
-        val showBar = hasQueryOrFilter && (criteria.isActive || !isDropdownOpen)
+        val showBar = hasQueryOrFilter && !isDropdownOpen
         if (!showBar) {
             activeFilterBar.visibility = View.GONE
             return
@@ -249,9 +253,25 @@ class SearchPanelController(rootView: View) {
 
     private fun updateDropdown(matched: List<Booth>, favoriteIds: Set<String>) {
         if (!isDropdownOpen) {
+            lastDropdownSignature = null
             searchResultsCard.visibility = View.GONE
             return
         }
+
+        val visibleItems = matched.take(MAX_SEARCH_RESULTS)
+        val signature = buildString {
+            append(matched.size)
+            append('|')
+            visibleItems.forEach { booth ->
+                append(booth.id)
+                if (booth.id in favoriteIds) append('*')
+                append(',')
+            }
+        }
+        if (signature == lastDropdownSignature && searchResultsCard.visibility == View.VISIBLE) {
+            return
+        }
+        lastDropdownSignature = signature
 
         searchResultsCard.visibility = View.VISIBLE
         searchResultsContainer.removeAllViews()
@@ -270,7 +290,6 @@ class SearchPanelController(rootView: View) {
         val inflater = LayoutInflater.from(context)
         val density = context.resources.displayMetrics.density
         val dividerColor = ContextCompat.getColor(context, R.color.brand_sheet_border)
-        val visibleItems = matched.take(MAX_SEARCH_RESULTS)
 
         visibleItems.forEachIndexed { idx, booth ->
             val row = inflater.inflate(R.layout.item_search_result, searchResultsContainer, false)
@@ -327,7 +346,7 @@ class SearchPanelController(rootView: View) {
     }
 
     companion object {
-        private const val DEBOUNCE_MS = 120L
+        private const val DEBOUNCE_MS = 180L
         private const val MAX_SEARCH_RESULTS = 25
     }
 }

@@ -119,3 +119,18 @@ app/src/main/java/com/example/gigamallguide/
 - **Kiểm tra**:
   - Chọn phương án mái vòm chuyển sắc tím hồng của GigaMall, giữ nguyên hoàn toàn phần vẽ `Canvas` của bản đồ, căn chỉnh lại lề edge-to-edge cho thanh trạng thái, thanh tìm kiếm, bảng chú thích, thanh chọn tầng dạng viên thuốc ở đáy và Bottom Sheet 3 ô thông tin.
   - Biên dịch thành công bằng `./gradlew assembleDebug` không lỗi và không cảnh báo.
+
+### 6. Thiết lập lộ trình tham quan (Route Planner)
+
+- **Công cụ**: Google Antigravity
+- **Nội dung prompt**:
+  > OK tiếp theo là tới tính năng thiết lập lộ trình, nó sẽ xuất hiện sau khi người dùng thêm điểm đến đầu tiên vào lộ trình.
+  > Thanh thu gọn của nó sẽ nằm ở trên thanh định hướng các tầng với cơ chế tương tự, chỉ khác là nó sẽ hiện theo ID của các điểm đến trong lộ trình, và sẽ có mũi tên ở giữa từng điểm đến để cho thấy thứ tự. Bấm vào 1 điểm đến sẽ dịch chuyển đến và chọn gian hàng đó
+  > Nó sẽ có 1 nút "mở rộng", bấm vào sẽ cho ta thấy nhiều dòng, mỗi dòng là 1 điểm đến, ta có 1 nút "lên xuống" mà người dùng kéo thả để thay đổi thứ tự trong lộ trình. Và sẽ có nút "thùng rác" để xóa điểm đến khỏi lộ trình hiện tại.
+- **Phạm vi chỉnh sửa**:
+  - Tạo mới: `RoutePlannerController.kt`, `item_route_stop.xml`, `bg_btn_route.xml`, `bg_trash_pill.xml`, `ic_arrow_right.xml`, `ic_arrow_up_down.xml`, `ic_trash.xml`
+  - Chỉnh sửa: `MallMapViewModel.kt`, `BoothSheetController.kt`, `FloorDockController.kt`, `MainActivity.kt`, `activity_main.xml`, `dialog_filter.xml`, `strings.xml`
+- **Kiểm tra**:
+  - Hiển thị thanh lộ trình thu gọn phía trên thanh chọn tầng ngay khi thêm điểm đến đầu tiên, nối mã gian hàng theo thứ tự bằng mũi tên và hỗ trợ bấm chọn để dịch chuyển bản đồ đến gian hàng.
+  - Hỗ trợ mở rộng danh sách nhiều dòng, kéo thả nút lên xuống bằng `ItemTouchHelper` để đổi thứ tự, xóa điểm đến bằng nút thùng rác và đổi tên module thống nhất sang `RoutePlanner`.
+  - Biên dịch thành công bằng `./gradlew assembleDebug` không lỗi và không cảnh báo.

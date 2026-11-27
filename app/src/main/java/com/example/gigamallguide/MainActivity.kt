@@ -3,6 +3,8 @@ package com.example.gigamallguide
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageButton
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -17,6 +19,7 @@ import com.example.gigamallguide.ui.overlay.BoothSheetController
 import com.example.gigamallguide.ui.overlay.FilterDialogHelper
 import com.example.gigamallguide.ui.overlay.FloorDockController
 import com.example.gigamallguide.ui.overlay.LegendController
+import com.example.gigamallguide.ui.overlay.RoutePlannerController
 import com.example.gigamallguide.ui.overlay.SearchPanelController
 
 class MainActivity : AppCompatActivity() {
@@ -26,10 +29,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rootLayout: View
     private lateinit var topOverlayContainer: View
     private lateinit var canopyHeaderRow: View
+    private lateinit var btnResetViewCard: View
+    private lateinit var btnResetView: ImageButton
     private lateinit var mallMapView: MallMapView
 
     private lateinit var legendController: LegendController
     private lateinit var floorDockController: FloorDockController
+    private lateinit var routePlannerController: RoutePlannerController
     private lateinit var boothSheetController: BoothSheetController
     private lateinit var searchPanelController: SearchPanelController
 
@@ -47,10 +53,13 @@ class MainActivity : AppCompatActivity() {
         rootLayout = findViewById(R.id.main)
         topOverlayContainer = findViewById(R.id.topOverlayContainer)
         canopyHeaderRow = findViewById(R.id.canopyHeaderRow)
+        btnResetViewCard = findViewById(R.id.btnResetViewCard)
+        btnResetView = findViewById(R.id.btnResetView)
         mallMapView = findViewById(R.id.mallMapView)
 
         legendController = LegendController(rootLayout)
         floorDockController = FloorDockController(rootLayout)
+        routePlannerController = RoutePlannerController(rootLayout)
         boothSheetController = BoothSheetController(rootLayout)
         searchPanelController = SearchPanelController(rootLayout)
 
@@ -75,6 +84,9 @@ class MainActivity : AppCompatActivity() {
 
             canopyHeaderRow.setPadding(pad16 + bars.left, pad10 + bars.top, pad16 + bars.right, pad12)
             searchPanelController.applyInsets(pad16 + bars.left, pad16 + bars.right)
+            (btnResetViewCard.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                marginStart = pad16 + bars.left
+            }
             legendController.applyRightInset(pad16 + bars.right)
             floorDockController.applyInsets(pad16 + bars.left, pad16 + bars.right, pad16 + bars.bottom)
             boothSheetController.applyInsets(bars.left, bars.right, bars.bottom)
@@ -92,6 +104,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupControllers() {
+        btnResetView.setOnClickListener {
+            searchPanelController.dismissFocus()
+            mapViewModel.activeFloor = MallFloor.L1
+            floorDockController.selectFloor(MallFloor.L1)
+            mallMapView.resetView(targetFloor = MallFloor.L1, animated = true)
+        }
+
         legendController.setup { expanded ->
             mapViewModel.isLegendExpanded = expanded
         }
@@ -105,11 +124,36 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        routePlannerController.setup(
+            onStopClicked = { booth ->
+                searchPanelController.dismissFocus()
+                if (mapViewModel.isRoutePlannerExpanded) {
+                    mapViewModel.isRoutePlannerExpanded = false
+                }
+                focusAndSelectBooth(booth)
+            },
+            onStopRemoved = { boothId ->
+                mapViewModel.removeFromRoute(boothId)
+                if (boothId == mapViewModel.selectedBoothId) {
+                    boothSheetController.updateRouteState(false)
+                }
+                refreshRoutePlannerUi()
+            },
+            onStopMoved = { fromIndex, toIndex ->
+                mapViewModel.moveRouteStop(fromIndex, toIndex)
+            },
+            onExpandChanged = { expanded ->
+                mapViewModel.isRoutePlannerExpanded = expanded
+                refreshRoutePlannerUi()
+            }
+        )
+
         boothSheetController.setup(
             onHidden = {
                 mapViewModel.selectedBoothId = null
                 mapViewModel.isSheetExpanded = false
                 mallMapView.setSelectedBoothId(null)
+                refreshRoutePlannerUi()
             },
             onCloseClicked = {
                 clearSelectedBooth()
@@ -121,6 +165,12 @@ class MainActivity : AppCompatActivity() {
                 if (mapViewModel.filterCriteria.favoritesOnly) {
                     refreshSearchAndFilterState(autoScrollToMatch = false)
                 }
+            },
+            onRouteClicked = {
+                val boothId = mapViewModel.selectedBoothId ?: return@setup
+                val inRoute = mapViewModel.toggleRoute(boothId)
+                boothSheetController.updateRouteState(inRoute)
+                refreshRoutePlannerUi()
             },
             onExpandChanged = { expanded ->
                 mapViewModel.isSheetExpanded = expanded
@@ -162,6 +212,9 @@ class MainActivity : AppCompatActivity() {
 
         mallMapView.onBoothSelected = { booth ->
             searchPanelController.dismissFocus()
+            if (mapViewModel.isRoutePlannerExpanded) {
+                mapViewModel.isRoutePlannerExpanded = false
+            }
             if (booth == null) {
                 mapViewModel.selectedBoothId = null
                 mapViewModel.isSheetExpanded = false
@@ -171,9 +224,11 @@ class MainActivity : AppCompatActivity() {
                 boothSheetController.showBooth(
                     booth = booth,
                     isFavorite = booth.id in mapViewModel.favoriteBoothIds,
+                    inRoute = mapViewModel.isInRoute(booth.id),
                     expanded = mapViewModel.isSheetExpanded
                 )
             }
+            refreshRoutePlannerUi()
         }
 
         mallMapView.onActiveFloorChanged = { floor ->
@@ -194,9 +249,20 @@ class MainActivity : AppCompatActivity() {
             boothSheetController.showBooth(
                 booth = restoredBooth,
                 isFavorite = restoredBooth.id in mapViewModel.favoriteBoothIds,
+                inRoute = mapViewModel.isInRoute(restoredBooth.id),
                 expanded = mapViewModel.isSheetExpanded
             )
         }
+        refreshRoutePlannerUi(animate = false)
+    }
+
+    private fun refreshRoutePlannerUi(animate: Boolean = true) {
+        routePlannerController.render(
+            stops = mapViewModel.getRouteBooths(),
+            selectedBoothId = mapViewModel.selectedBoothId,
+            expanded = mapViewModel.isRoutePlannerExpanded,
+            animate = animate
+        )
     }
 
     private fun refreshSearchAndFilterState(autoScrollToMatch: Boolean) {
@@ -237,8 +303,10 @@ class MainActivity : AppCompatActivity() {
         boothSheetController.showBooth(
             booth = booth,
             isFavorite = booth.id in mapViewModel.favoriteBoothIds,
+            inRoute = mapViewModel.isInRoute(booth.id),
             expanded = false
         )
+        refreshRoutePlannerUi()
     }
 
     private fun clearSelectedBooth() {
@@ -246,6 +314,7 @@ class MainActivity : AppCompatActivity() {
         mapViewModel.isSheetExpanded = false
         mallMapView.setSelectedBoothId(null)
         boothSheetController.hide()
+        refreshRoutePlannerUi()
     }
 
     private fun syncOverlayPositions() {
@@ -258,6 +327,12 @@ class MainActivity : AppCompatActivity() {
         val extraGap = (4f * density).toInt()
         val fallbackTop = systemTopInset + (120f * density).toInt()
         val targetTop = (topOverlayContainer.height + extraGap).coerceAtLeast(fallbackTop)
+        (btnResetViewCard.layoutParams as ViewGroup.MarginLayoutParams).let { lp ->
+            if (lp.topMargin != targetTop) {
+                lp.topMargin = targetTop
+                btnResetViewCard.layoutParams = lp
+            }
+        }
         legendController.updateTopMargin(targetTop)
         searchPanelController.updateDropdownTopMargin(targetTop)
     }

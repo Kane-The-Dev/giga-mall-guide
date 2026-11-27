@@ -18,7 +18,7 @@ class FloorDockController(rootView: View) {
     private val context = rootView.context
     private val tvCurrentFloor: TextView = rootView.findViewById(R.id.tvCurrentFloor)
     private val tvCurrentFloorSubtitle: TextView = rootView.findViewById(R.id.tvCurrentFloorSubtitle)
-    private val floorSwitcherCard: View = rootView.findViewById(R.id.floorSwitcherCard)
+    private val bottomDocksContainer: View = rootView.findViewById(R.id.bottomDocksContainer)
     private val floorDockScroll: HorizontalScrollView = rootView.findViewById(R.id.floorDockScroll)
     private val floorPillsContainer: LinearLayout = rootView.findViewById(R.id.floorPillsContainer)
 
@@ -84,14 +84,14 @@ class FloorDockController(rootView: View) {
     }
 
     fun applyInsets(marginHorizontalLeft: Int, marginHorizontalRight: Int, marginBottom: Int) {
-        val lp = floorSwitcherCard.layoutParams as ViewGroup.MarginLayoutParams
+        val lp = bottomDocksContainer.layoutParams as ViewGroup.MarginLayoutParams
         lp.marginStart = marginHorizontalLeft
         lp.marginEnd = marginHorizontalRight
         lp.bottomMargin = marginBottom
-        floorSwitcherCard.requestLayout()
+        bottomDocksContainer.requestLayout()
     }
 
-    // Lift the dock cleanly above the peeking bottom sheet and fade out when expanded.
+    // Lift the bottom docks cleanly above the peeking bottom sheet and fade out when expanded.
     fun updatePositionForSheet(rootHeight: Int, sheetTop: Int, peekHeight: Int, systemBottomInset: Int) {
         if (rootHeight == 0) return
         val density = context.resources.displayMetrics.density
@@ -102,15 +102,15 @@ class FloorDockController(rootView: View) {
 
         val liftOffset = (visibleSheetHeight - baseMarginBottom + sheetGap)
             .coerceIn(0, safePeek + sheetGap)
-        floorSwitcherCard.translationY = -liftOffset.toFloat()
+        bottomDocksContainer.translationY = -liftOffset.toFloat()
 
         val expandRatio = if (visibleSheetHeight > safePeek) {
             ((visibleSheetHeight - safePeek) / (safePeek * 0.6f)).coerceIn(0f, 1f)
         } else {
             0f
         }
-        floorSwitcherCard.alpha = 1f - expandRatio
-        floorSwitcherCard.visibility = if (expandRatio >= 0.98f) View.INVISIBLE else View.VISIBLE
+        bottomDocksContainer.alpha = 1f - expandRatio
+        bottomDocksContainer.visibility = if (expandRatio >= 0.98f) View.INVISIBLE else View.VISIBLE
     }
 
     private fun floorSubtitleOf(floor: MallFloor): String = when (floor) {

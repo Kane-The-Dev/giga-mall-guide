@@ -9,7 +9,7 @@ import com.example.gigamallguide.model.MallFilterCriteria
 import com.example.gigamallguide.model.MallFloor
 import com.example.gigamallguide.model.MallSearchEngine
 
-// Holds map, filter, selection, and favorite state across configuration changes.
+// Holds map, filter, selection, route, and favorite state across configuration changes.
 class MallMapViewModel : ViewModel() {
 
     var floorMaps: List<FloorMap> = emptyList()
@@ -22,8 +22,10 @@ class MallMapViewModel : ViewModel() {
     var searchQuery: String = ""
     var filterCriteria: MallFilterCriteria = MallFilterCriteria()
     val favoriteBoothIds: MutableSet<String> = mutableSetOf()
+    val routeBoothIds: MutableList<String> = mutableListOf()
     var isLegendExpanded: Boolean = false
     var isSheetExpanded: Boolean = false
+    var isRoutePlannerExpanded: Boolean = false
 
     fun ensureLoaded(context: Context) {
         if (floorMaps.isNotEmpty()) return
@@ -57,4 +59,34 @@ class MallMapViewModel : ViewModel() {
         searchQuery = ""
         filterCriteria = MallFilterCriteria()
     }
+
+    fun isInRoute(boothId: String): Boolean = boothId in routeBoothIds
+
+    fun toggleRoute(boothId: String): Boolean {
+        return if (routeBoothIds.contains(boothId)) {
+            routeBoothIds.remove(boothId)
+            if (routeBoothIds.isEmpty()) isRoutePlannerExpanded = false
+            false
+        } else {
+            routeBoothIds.add(boothId)
+            true
+        }
+    }
+
+    fun removeFromRoute(boothId: String) {
+        routeBoothIds.remove(boothId)
+        if (routeBoothIds.isEmpty()) {
+            isRoutePlannerExpanded = false
+        }
+    }
+
+    fun moveRouteStop(fromIndex: Int, toIndex: Int) {
+        if (fromIndex == toIndex) return
+        if (fromIndex !in routeBoothIds.indices || toIndex !in routeBoothIds.indices) return
+        val item = routeBoothIds.removeAt(fromIndex)
+        routeBoothIds.add(toIndex, item)
+    }
+
+    fun getRouteBooths(): List<Booth> =
+        routeBoothIds.mapNotNull { findBoothById(it) }
 }

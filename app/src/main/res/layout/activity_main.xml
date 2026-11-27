@@ -30,7 +30,6 @@
             android:layout_height="0dp"
             android:layout_marginBottom="24dp"
             android:background="@drawable/bg_brand_canopy"
-            android:elevation="6dp"
             app:layout_constraintBottom_toBottomOf="@id/searchBarCard"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -41,7 +40,6 @@
             android:id="@+id/canopyHeaderRow"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:elevation="7dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
@@ -56,7 +54,7 @@
                 android:layout_height="36dp"
                 app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="11dp"
-                app:cardElevation="2dp"
+                app:cardElevation="0dp"
                 app:strokeWidth="0dp">
 
                 <ImageView
@@ -120,7 +118,7 @@
             android:layout_marginBottom="8dp"
             app:cardBackgroundColor="@color/white"
             app:cardCornerRadius="24dp"
-            app:cardElevation="8dp"
+            app:cardElevation="0dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/canopyHeaderRow"
@@ -153,7 +151,7 @@
                     android:hint="@string/hint_search_mall"
                     android:imeOptions="actionSearch|flagNoExtractUi"
                     android:importantForAutofill="no"
-                    android:inputType="text|textCapSentences"
+                    android:inputType="text"
                     android:maxLines="1"
                     android:scrollHorizontally="true"
                     android:textColor="@color/brand_ink"
@@ -165,7 +163,7 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:layout_marginEnd="4dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bg_filter_pill"
                     android:contentDescription="@string/cd_clear_search"
                     android:enabled="false"
                     android:padding="7dp"
@@ -224,6 +222,7 @@
             android:id="@+id/activeFilterBar"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
@@ -280,6 +279,32 @@
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <!-- Reset View crosshair button at top-left below the search bar -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/btnResetViewCard"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="140dp"
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/brand_border_soft"
+        app:strokeWidth="1dp">
+
+        <ImageButton
+            android:id="@+id/btnResetView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_reset_view"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_crosshair"
+            app:tint="@color/brand_plum_mid" />
+    </com.google.android.material.card.MaterialCardView>
+
     <!-- Collapsible floating map legend at top-right below the search bar -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/legendCard"
@@ -290,7 +315,7 @@
         android:layout_marginEnd="16dp"
         app:cardBackgroundColor="@color/white"
         app:cardCornerRadius="20dp"
-        app:cardElevation="5dp"
+        app:cardElevation="0dp"
         app:strokeColor="@color/brand_border_soft"
         app:strokeWidth="1dp">
 
@@ -301,9 +326,8 @@
 
             <LinearLayout
                 android:id="@+id/legendHeader"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="end"
                 android:background="?attr/selectableItemBackground"
                 android:contentDescription="@string/cd_toggle_legend"
                 android:gravity="center_vertical"
@@ -327,6 +351,11 @@
                     android:textColor="@color/brand_ink"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
 
                 <ImageView
                     android:id="@+id/ivLegendChevron"
@@ -379,7 +408,7 @@
         android:visibility="gone"
         app:cardBackgroundColor="@color/white"
         app:cardCornerRadius="20dp"
-        app:cardElevation="10dp"
+        app:cardElevation="0dp"
         app:strokeColor="@color/brand_border_soft"
         app:strokeWidth="1dp">
 
@@ -448,40 +477,184 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Centered bottom horizontal floor pill dock (B2 to L8) -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/floorSwitcherCard"
-        android:layout_width="wrap_content"
+    <!-- Bottom overlay stack: route planner bar (above) and horizontal floor pill dock (below) -->
+    <LinearLayout
+        android:id="@+id/bottomDocksContainer"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="16dp"
-        app:cardBackgroundColor="@color/floor_dock_bg"
-        app:cardCornerRadius="22dp"
-        app:cardElevation="6dp"
-        app:strokeColor="@color/brand_border_soft"
-        app:strokeWidth="1dp">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
 
-        <HorizontalScrollView
-            android:id="@+id/floorDockScroll"
-            android:layout_width="wrap_content"
+        <!-- Route planner dock (visible once user adds first destination) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/routePlannerCard"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:fadingEdgeLength="14dp"
-            android:overScrollMode="never"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="5dp"
-            android:requiresFadingEdge="horizontal"
-            android:scrollbars="none">
+            android:layout_marginBottom="8dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/floor_dock_bg"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/brand_border_soft"
+            app:strokeWidth="1dp">
 
             <LinearLayout
-                android:id="@+id/floorPillsContainer"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
-    </com.google.android.material.card.MaterialCardView>
+                android:orientation="vertical">
+
+                <!-- Compact ordered stops row (ID -> ID -> ID) -->
+                <LinearLayout
+                    android:id="@+id/routeCompactRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="10dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="5dp">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginEnd="6dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_route"
+                        app:tint="@color/brand_plum_mid" />
+
+                    <HorizontalScrollView
+                        android:id="@+id/routeCompactScroll"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:clipToPadding="false"
+                        android:fadingEdgeLength="12dp"
+                        android:overScrollMode="never"
+                        android:requiresFadingEdge="horizontal"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/routeCompactContainer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <ImageButton
+                        android:id="@+id/btnExpandRoute"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_filter_pill"
+                        android:contentDescription="@string/cd_expand_route"
+                        android:padding="8dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_arrow_up"
+                        app:tint="@color/brand_plum_mid" />
+                </LinearLayout>
+
+                <!-- Expanded multi-row route editor with drag-and-drop reorder & delete -->
+                <LinearLayout
+                    android:id="@+id/routeExpandedPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="10dp">
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_route"
+                            app:tint="@color/brand_plum_mid" />
+
+                        <TextView
+                            android:id="@+id/tvRouteTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:includeFontPadding="false"
+                            android:textColor="@color/brand_ink"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold"
+                            tools:text="Lộ trình (3)" />
+
+                        <ImageButton
+                            android:id="@+id/btnCollapseRoute"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_filter_pill"
+                            android:contentDescription="@string/cd_collapse_route"
+                            android:padding="8dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_arrow_down"
+                            app:tint="@color/brand_plum_mid" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/brand_sheet_border" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvRouteStops"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipToPadding="false"
+                        android:overScrollMode="never"
+                        android:paddingVertical="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Centered bottom horizontal floor pill dock (B2 to L8) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/floorSwitcherCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/floor_dock_bg"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/brand_border_soft"
+            app:strokeWidth="1dp">
+
+            <HorizontalScrollView
+                android:id="@+id/floorDockScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:fadingEdgeLength="14dp"
+                android:overScrollMode="never"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="5dp"
+                android:requiresFadingEdge="horizontal"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/floorPillsContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
 
     <!-- Expandable Bottom Sheet for selected booth info -->
     <com.google.android.material.card.MaterialCardView
@@ -491,7 +664,7 @@
         app:behavior_hideable="true"
         app:behavior_peekHeight="114dp"
         app:cardBackgroundColor="@color/white"
-        app:cardElevation="12dp"
+        app:cardElevation="0dp"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
         app:shapeAppearanceOverlay="@style/ShapeAppearance.GigaMallGuide.BottomSheet"
         app:strokeColor="@color/brand_sheet_border"
@@ -522,7 +695,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
+                    android:gravity="top"
                     android:orientation="horizontal">
 
                     <com.google.android.material.card.MaterialCardView
@@ -823,11 +996,11 @@
                     </com.google.android.material.card.MaterialCardView>
 
                     <LinearLayout
-                        android:id="@+id/btnAddItinerary"
+                        android:id="@+id/btnAddToRoute"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
                         android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_btn_itinerary"
+                        android:background="@drawable/bg_btn_route"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
@@ -835,6 +1008,7 @@
                         android:paddingHorizontal="16dp">
 
                         <ImageView
+                            android:id="@+id/ivRouteBtnIcon"
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             android:importantForAccessibility="no"
@@ -842,11 +1016,12 @@
                             app:tint="@color/white" />
 
                         <TextView
+                            android:id="@+id/tvRouteBtnLabel"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:includeFontPadding="false"
-                            android:text="@string/action_add_to_itinerary"
+                            android:text="@string/action_add_to_route"
                             android:textColor="@color/white"
                             android:textSize="13.5sp"
                             android:textStyle="bold" />

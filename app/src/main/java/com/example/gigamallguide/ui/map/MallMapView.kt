@@ -433,9 +433,40 @@ class MallMapView @JvmOverloads constructor(
         )
     }
 
+    // Smoothly reset camera to the default overview framing on targetFloor without clearing filters or selection.
+    fun resetView(targetFloor: MallFloor = MallFloor.L1, animated: Boolean = true) {
+        val block = findBlock(targetFloor) ?: return
+        activeFloor = targetFloor
+
+        if (!viewport.isInitialized || width <= 0 || height <= 0) {
+            invalidate()
+            return
+        }
+
+        val targetScale = viewport.defaultScale
+        val rawOffsetX = width * 0.5f - block.frameRect.centerX() * targetScale
+        val rawOffsetY = height * 0.52f - block.frameRect.centerY() * targetScale
+        val (targetX, targetY) = viewport.clampOffsetForScale(rawOffsetX, rawOffsetY, targetScale)
+
+        if (!animated) {
+            cancelCameraAnimation()
+            viewport.setTransform(targetScale, targetX, targetY)
+            invalidate()
+            return
+        }
+
+        animateCameraTo(
+            targetX = targetX,
+            targetY = targetY,
+            durationMs = RESET_VIEW_DURATION_MS,
+            isFloorScroll = true,
+            targetScale = targetScale
+        )
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val paddingPx = 48f * resources.displayMetrics.density
+        val paddingPx = 20f * resources.displayMetrics.density
         viewport.onViewSizeChanged(w.toFloat(), h.toFloat(), paddingPx)
     }
 
@@ -1006,6 +1037,7 @@ class MallMapView @JvmOverloads constructor(
         private const val SNAP_BACK_DURATION_MS = 350L
         private const val FLOOR_SCROLL_DURATION_MS = 380L
         private const val FOCUS_BOOTH_DURATION_MS = 420L
+        private const val RESET_VIEW_DURATION_MS = 420L
         private const val BORDER_HIT_TOLERANCE = 3f
         private const val MARKER_RADIUS = 15.6f
         private const val MARKER_ICON_HALF = 10

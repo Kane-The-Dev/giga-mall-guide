@@ -7,6 +7,7 @@
     <string name="cd_user_profile">Tài khoản người dùng</string>
     <string name="cd_close_sheet">Đóng chi tiết gian hàng</string>
     <string name="cd_toggle_legend">Đóng mở bảng chú thích</string>
+    <string name="cd_reset_view">Đặt lại góc nhìn mặc định</string>
     <string name="label_legend">Chú thích</string>
     <string name="label_legend_section_booths">Gian hàng</string>
     <string name="label_legend_section_facilities">Tiện ích</string>
@@ -19,7 +20,13 @@
     <string name="label_tile_hours">Mở cửa</string>
     <string name="label_tile_status">Trạng thái</string>
     <string name="label_about_booth">Về gian hàng này</string>
-    <string name="action_add_to_itinerary">Thêm vào lộ trình</string>
+    <string name="action_add_to_route">Thêm vào lộ trình</string>
+    <string name="action_remove_from_route">Xóa khỏi lộ trình</string>
+    <string name="label_route_title">Lộ trình (%1$d)</string>
+    <string name="cd_expand_route">Mở rộng lộ trình</string>
+    <string name="cd_collapse_route">Thu gọn lộ trình</string>
+    <string name="cd_drag_route_stop">Kéo để đổi thứ tự</string>
+    <string name="cd_remove_route_stop">Xóa khỏi lộ trình</string>
     <string name="cd_favorite_booth">Đánh dấu yêu thích</string>
     <string name="cd_clear_search">Xóa từ khóa tìm kiếm</string>
     <string name="label_filter_title">Bộ lọc gian hàng</string>

@@ -40,6 +40,9 @@ class BoothSheetController(rootView: View) {
     private val chipGroupKeywords: ChipGroup = rootView.findViewById(R.id.chipGroupKeywords)
     private val btnFavoriteBooth: ImageButton = rootView.findViewById(R.id.btnFavoriteBooth)
     private val btnCloseSheet: ImageButton = rootView.findViewById(R.id.btnCloseSheet)
+    private val btnAddToRoute: View = rootView.findViewById(R.id.btnAddToRoute)
+    private val ivRouteBtnIcon: ImageView = rootView.findViewById(R.id.ivRouteBtnIcon)
+    private val tvRouteBtnLabel: TextView = rootView.findViewById(R.id.tvRouteBtnLabel)
     private val behavior: BottomSheetBehavior<View> = BottomSheetBehavior.from(boothBottomSheet)
 
     private var isTitleExpanded = false
@@ -51,6 +54,7 @@ class BoothSheetController(rootView: View) {
         onHidden: () -> Unit,
         onCloseClicked: () -> Unit,
         onFavoriteClicked: () -> Unit,
+        onRouteClicked: () -> Unit,
         onExpandChanged: (Boolean) -> Unit,
         onSlide: () -> Unit
     ) {
@@ -68,6 +72,7 @@ class BoothSheetController(rootView: View) {
 
         btnFavoriteBooth.setOnClickListener { onFavoriteClicked() }
         btnCloseSheet.setOnClickListener { onCloseClicked() }
+        btnAddToRoute.setOnClickListener { onRouteClicked() }
 
         behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
             override fun onStateChanged(bottomSheet: View, newState: Int) {
@@ -100,8 +105,14 @@ class BoothSheetController(rootView: View) {
         })
     }
 
-    fun showBooth(booth: Booth, isFavorite: Boolean, expanded: Boolean = false) {
+    fun showBooth(
+        booth: Booth,
+        isFavorite: Boolean,
+        inRoute: Boolean = false,
+        expanded: Boolean = false
+    ) {
         updateFavoriteState(isFavorite)
+        updateRouteState(inRoute)
         val palette = BoothColors.paletteOf(booth)
         cardBoothCode.setCardBackgroundColor(palette.fill)
         cardBoothCode.strokeColor = palette.stroke
@@ -142,6 +153,21 @@ class BoothSheetController(rootView: View) {
             )
         )
         btnFavoriteBooth.isSelected = isFavorite
+    }
+
+    fun updateRouteState(inRoute: Boolean) {
+        btnAddToRoute.setBackgroundResource(
+            if (inRoute) R.drawable.bg_filter_reset_btn else R.drawable.bg_btn_route
+        )
+        val contentColor = ContextCompat.getColor(
+            context,
+            if (inRoute) R.color.brand_plum_mid else R.color.white
+        )
+        ivRouteBtnIcon.imageTintList = ColorStateList.valueOf(contentColor)
+        tvRouteBtnLabel.setTextColor(contentColor)
+        tvRouteBtnLabel.text = context.getString(
+            if (inRoute) R.string.action_remove_from_route else R.string.action_add_to_route
+        )
     }
 
     fun hide() {

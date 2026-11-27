@@ -2,9 +2,14 @@ package com.example.gigamallguide.ui.overlay
 
 import android.graphics.Color
 import android.graphics.Typeface
+import android.transition.ChangeBounds
+import android.transition.Fade
+import android.transition.TransitionManager
+import android.transition.TransitionSet
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -26,6 +31,7 @@ class LegendController(rootView: View) {
     private val ivLegendChevron: ImageView = rootView.findViewById(R.id.ivLegendChevron)
 
     private var isExpanded = false
+    private val animInterpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
 
     fun setup(onToggleChanged: (Boolean) -> Unit) {
         populateItems()
@@ -37,23 +43,68 @@ class LegendController(rootView: View) {
 
     fun setExpanded(expanded: Boolean, animate: Boolean = true) {
         isExpanded = expanded
-        legendContent.visibility = if (expanded) View.VISIBLE else View.GONE
-        val targetRotation = if (expanded) 180f else 0f
-        if (animate) {
-            ivLegendChevron.animate().rotation(targetRotation).setDuration(180L).start()
-        } else {
-            ivLegendChevron.rotation = targetRotation
+        val sceneRoot = legendCard.parent as? ViewGroup
+        if (animate && legendCard.isLaidOut && sceneRoot != null) {
+            TransitionManager.endTransitions(sceneRoot)
+            val changeBounds = ChangeBounds().apply {
+                addTarget(legendCard)
+                (legendCard as? ViewGroup)?.getChildAt(0)?.let { addTarget(it) }
+                addTarget(legendHeader)
+                (legendHeader as? ViewGroup)?.let { header ->
+                    for (i in 0 until header.childCount) addTarget(header.getChildAt(i))
+                }
+                addTarget(legendContent)
+            }
+            val fadeIn = Fade(Fade.IN).apply {
+                startDelay = 50L
+                duration = 190L
+                addTarget(legendContent)
+            }
+            val fadeOut = Fade(Fade.OUT).apply {
+                duration = 120L
+                addTarget(legendContent)
+            }
+            val transition = TransitionSet().apply {
+                ordering = TransitionSet.ORDERING_TOGETHER
+                duration = 240L
+                interpolator = animInterpolator
+                addTransition(changeBounds)
+                addTransition(fadeIn)
+                addTransition(fadeOut)
+            }
+            TransitionManager.beginDelayedTransition(sceneRoot, transition)
         }
 
         if (expanded) {
-            legendScrollView.post {
-                val maxH = (context.resources.displayMetrics.heightPixels * 0.42f).toInt()
-                val desiredH = legendItemsContainer.height
-                val lp = legendScrollView.layoutParams
-                lp.height = if (desiredH > maxH) maxH else LinearLayout.LayoutParams.WRAP_CONTENT
-                legendScrollView.layoutParams = lp
-            }
+            updateScrollHeightSynchronously()
         }
+        legendContent.visibility = if (expanded) View.VISIBLE else View.GONE
+
+        val targetRotation = if (expanded) 180f else 0f
+        if (animate) {
+            ivLegendChevron.animate()
+                .rotation(targetRotation)
+                .setDuration(240L)
+                .setInterpolator(animInterpolator)
+                .start()
+        } else {
+            ivLegendChevron.rotation = targetRotation
+        }
+    }
+
+    private fun updateScrollHeightSynchronously() {
+        val density = context.resources.displayMetrics.density
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(
+            (188f * density).toInt(),
+            View.MeasureSpec.EXACTLY
+        )
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        legendItemsContainer.measure(widthSpec, heightSpec)
+        val maxH = (context.resources.displayMetrics.heightPixels * 0.42f).toInt()
+        val desiredH = legendItemsContainer.measuredHeight
+        val lp = legendScrollView.layoutParams
+        lp.height = if (desiredH > maxH) maxH else LinearLayout.LayoutParams.WRAP_CONTENT
+        legendScrollView.layoutParams = lp
     }
 
     fun applyRightInset(rightMarginPx: Int) {
