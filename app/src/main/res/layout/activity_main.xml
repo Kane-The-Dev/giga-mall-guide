@@ -111,7 +111,7 @@
                 tools:text="L1" />
         </LinearLayout>
 
-        <!-- Floating search bar pill (placeholder interactions for search, filter, avatar) -->
+        <!-- Floating interactive search bar pill -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/searchBarCard"
             android:layout_width="0dp"
@@ -121,7 +121,6 @@
             app:cardBackgroundColor="@color/white"
             app:cardCornerRadius="24dp"
             app:cardElevation="8dp"
-            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/canopyHeaderRow"
@@ -136,54 +135,81 @@
                 android:paddingStart="14dp"
                 android:paddingEnd="6dp">
 
-                <LinearLayout
-                    android:id="@+id/searchClickArea"
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/brand_plum_mid" />
+
+                <EditText
+                    android:id="@+id/etSearch"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="4dp"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:contentDescription="@string/cd_search"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:background="@null"
+                    android:hint="@string/hint_search_mall"
+                    android:imeOptions="actionSearch|flagNoExtractUi"
+                    android:importantForAutofill="no"
+                    android:inputType="text|textCapSentences"
+                    android:maxLines="1"
+                    android:scrollHorizontally="true"
+                    android:textColor="@color/brand_ink"
+                    android:textColorHint="@color/brand_hint"
+                    android:textSize="13.5sp" />
 
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_search"
+                <ImageButton
+                    android:id="@+id/btnClearSearch"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_clear_search"
+                    android:enabled="false"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_close"
+                    android:visibility="invisible"
+                    app:tint="@color/brand_muted" />
+
+                <FrameLayout
+                    android:layout_width="38dp"
+                    android:layout_height="38dp">
+
+                    <ImageButton
+                        android:id="@+id/btnSearchFilter"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_filter_pill"
+                        android:contentDescription="@string/cd_filter"
+                        android:padding="9dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_sliders_horizontal"
                         app:tint="@color/brand_plum_mid" />
 
                     <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_marginEnd="6dp"
-                        android:ellipsize="end"
+                        android:id="@+id/tvFilterBadge"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_filter_badge"
+                        android:gravity="center"
                         android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:text="@string/hint_search_mall"
-                        android:textColor="@color/brand_hint"
-                        android:textSize="13.5sp" />
-                </LinearLayout>
-
-                <ImageButton
-                    android:id="@+id/btnSearchFilter"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_filter_pill"
-                    android:contentDescription="@string/cd_filter"
-                    android:padding="9dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_sliders_horizontal"
-                    app:tint="@color/brand_plum_mid" />
+                        android:textColor="@color/white"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:text="2" />
+                </FrameLayout>
 
                 <ImageButton
                     android:id="@+id/btnUserAvatar"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="4dp"
                     android:background="@drawable/bg_avatar_gradient"
                     android:contentDescription="@string/cd_user_profile"
                     android:padding="9dp"
@@ -192,6 +218,66 @@
                     app:tint="@color/white" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <!-- Active filter & search condition summary bar -->
+        <LinearLayout
+            android:id="@+id/activeFilterBar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="6dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/searchBarCard">
+
+            <TextView
+                android:id="@+id/tvActiveFilterCount"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_active_filter_clear"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="10dp"
+                android:textColor="@color/brand_ink"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                tools:text="12 kết quả" />
+
+            <HorizontalScrollView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="6dp"
+                android:layout_weight="1"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/activeFilterChipsContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/btnQuickClearFilter"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_active_filter_clear"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="10dp"
+                android:text="@string/action_clear_filter"
+                android:textColor="@color/brand_plum_mid"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Collapsible floating map legend at top-right below the search bar -->
@@ -278,6 +364,86 @@
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="8dp" />
                 </ScrollView>
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Floating dropdown card showing ranked search matches -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/searchResultsCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="140dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="10dp"
+        app:strokeColor="@color/brand_border_soft"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvSearchResultHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:textColor="@color/brand_muted"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="5 kết quả" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/brand_sheet_border" />
+
+            <ScrollView
+                android:id="@+id/searchResultsScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:overScrollMode="never"
+                android:scrollbars="vertical">
+
+                <LinearLayout
+                    android:id="@+id/searchResultsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
+            <LinearLayout
+                android:id="@+id/searchEmptyView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="22dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_no_results"
+                    android:textColor="@color/brand_ink"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="@string/label_no_results_hint"
+                    android:textColor="@color/brand_muted"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

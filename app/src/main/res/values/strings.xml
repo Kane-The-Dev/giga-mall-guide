@@ -21,5 +21,19 @@
     <string name="label_about_booth">Về gian hàng này</string>
     <string name="action_add_to_itinerary">Thêm vào lộ trình</string>
     <string name="cd_favorite_booth">Đánh dấu yêu thích</string>
+    <string name="cd_clear_search">Xóa từ khóa tìm kiếm</string>
+    <string name="label_filter_title">Bộ lọc gian hàng</string>
+    <string name="label_filter_favorites">Chỉ hiện gian hàng yêu thích</string>
+    <string name="label_favorites_only_hint">Đã lưu %1$d gian hàng</string>
+    <string name="label_filter_category">Danh mục</string>
+    <string name="label_filter_floor">Tầng</string>
+    <string name="label_filter_zone">Khu vực</string>
+    <string name="label_filter_status">Trạng thái</string>
+    <string name="action_reset_filter">Đặt lại</string>
+    <string name="action_apply_filter">Áp dụng (%1$d)</string>
+    <string name="action_clear_filter">Xóa lọc</string>
+    <string name="label_no_results">Không tìm thấy gian hàng phù hợp</string>
+    <string name="label_no_results_hint">Thử từ khóa khác hoặc bấm Xóa lọc để xem toàn bộ.</string>
+    <string name="label_results_count">%1$d kết quả</string>
     <string name="hint_expand_details">Kéo lên để xem chi tiết</string>
 </resources>

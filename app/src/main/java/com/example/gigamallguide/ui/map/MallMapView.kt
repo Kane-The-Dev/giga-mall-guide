@@ -68,6 +68,7 @@ class MallMapView @JvmOverloads constructor(
     private var floorBlocks: List<FloorRenderBlock> = emptyList()
     private var activeFloor: MallFloor = MallFloor.L1
     private var selectedBoothId: String? = null
+    private var filteredBoothIds: Set<String>? = null
 
     var onBoothSelected: ((Booth?) -> Unit)? = null
     var onActiveFloorChanged: ((MallFloor) -> Unit)? = null
@@ -383,6 +384,55 @@ class MallMapView @JvmOverloads constructor(
         invalidate()
     }
 
+    // Limit interactive highlight to matching booth IDs while keeping layout context visible.
+    fun setFilteredBoothIds(ids: Set<String>?) {
+        if (filteredBoothIds == ids) return
+        filteredBoothIds = ids
+        invalidate()
+    }
+
+    // Pan and zoom smoothly to frame and select a specific booth from search results.
+    fun focusOnBooth(booth: Booth, animated: Boolean = true) {
+        val block = findBlock(booth.floor) ?: return
+        selectedBoothId = booth.id
+        activeFloor = booth.floor
+
+        if (!viewport.isInitialized || width <= 0 || height <= 0) {
+            invalidate()
+            return
+        }
+
+        val worldX = block.originX + booth.boundingBox.centerX()
+        val worldY = block.originY + booth.boundingBox.centerY()
+        val fitW = (width * 0.44f) / booth.boundingBox.width().coerceAtLeast(40f)
+        val fitH = (height * 0.28f) / booth.boundingBox.height().coerceAtLeast(40f)
+        val desiredScale = min(fitW, fitH).coerceIn(
+            viewport.fitScale * 1.6f,
+            viewport.fitScale * 3.6f
+        ).coerceIn(viewport.minScale, viewport.maxScale)
+
+        val screenFocusX = width * 0.5f
+        val screenFocusY = height * 0.46f
+        val rawOffsetX = screenFocusX - worldX * desiredScale
+        val rawOffsetY = screenFocusY - worldY * desiredScale
+        val (targetX, targetY) = viewport.clampOffsetForScale(rawOffsetX, rawOffsetY, desiredScale)
+
+        if (!animated) {
+            cancelCameraAnimation()
+            viewport.setTransform(desiredScale, targetX, targetY)
+            invalidate()
+            return
+        }
+
+        animateCameraTo(
+            targetX = targetX,
+            targetY = targetY,
+            durationMs = FOCUS_BOOTH_DURATION_MS,
+            isFloorScroll = true,
+            targetScale = desiredScale
+        )
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val paddingPx = 48f * resources.displayMetrics.density
@@ -562,14 +612,25 @@ class MallMapView @JvmOverloads constructor(
         isVertical: Boolean
     ) {
         val palette = BoothColors.paletteOf(booth)
+        val filterSet = filteredBoothIds
+        val dimmed = filterSet != null && booth.id !in filterSet
+
         boothFillPaint.color = palette.fill
+        boothFillPaint.alpha = if (dimmed) 48 else 255
         boothBorderPaint.color = palette.stroke
+        boothBorderPaint.alpha = if (dimmed) 64 else 255
+        boothBorderPaint.strokeWidth = when {
+            dimmed -> 2.0f
+            filterSet != null -> 3.2f
+            else -> 2.5f
+        }
         canvas.drawPath(path, boothFillPaint)
         canvas.drawPath(path, boothBorderPaint)
 
         // Draw pre-fitted booth code strictly inside the polygon (horizontal or vertical).
         if (labelSize > 0f) {
             boothLabelPaint.textSize = labelSize
+            boothLabelPaint.alpha = if (dimmed) 60 else 255
             val textOffsetY = -(boothLabelPaint.descent() + boothLabelPaint.ascent()) / 2f
             val lx = booth.labelPoint.x
             val ly = booth.labelPoint.y
@@ -698,15 +759,20 @@ class MallMapView @JvmOverloads constructor(
             val localX = worldX - block.originX
             val localY = worldY - block.originY
             val booths = block.booths
+            val filterSet = filteredBoothIds
 
             for (i in booths.indices.reversed()) {
-                if (booths[i].contains(localX, localY, edgeTolerance = 0f)) {
-                    return booths[i]
+                val booth = booths[i]
+                if (filterSet != null && booth.id !in filterSet) continue
+                if (booth.contains(localX, localY, edgeTolerance = 0f)) {
+                    return booth
                 }
             }
             for (i in booths.indices.reversed()) {
-                if (booths[i].contains(localX, localY, edgeTolerance = BORDER_HIT_TOLERANCE)) {
-                    return booths[i]
+                val booth = booths[i]
+                if (filterSet != null && booth.id !in filterSet) continue
+                if (booth.contains(localX, localY, edgeTolerance = BORDER_HIT_TOLERANCE)) {
+                    return booth
                 }
             }
         }
@@ -752,10 +818,12 @@ class MallMapView @JvmOverloads constructor(
         targetX: Float,
         targetY: Float,
         durationMs: Long,
-        isFloorScroll: Boolean
+        isFloorScroll: Boolean,
+        targetScale: Float = viewport.scale
     ) {
         val startX = viewport.offsetX
         val startY = viewport.offsetY
+        val startScale = viewport.scale
 
         cancelCameraAnimation()
         isFloorScrollAnimating = isFloorScroll
@@ -766,9 +834,10 @@ class MallMapView @JvmOverloads constructor(
             interpolator = smoothInterpolator
             addUpdateListener { animator ->
                 val t = animator.animatedValue as Float
+                val curScale = startScale + (targetScale - startScale) * t
                 val curX = startX + (targetX - startX) * t
                 val curY = startY + (targetY - startY) * t
-                viewport.setOffset(curX, curY)
+                viewport.setTransform(curScale, curX, curY)
                 if (!isFloorScrollAnimating) {
                     syncActiveFloorFromViewport()
                 }
@@ -936,6 +1005,7 @@ class MallMapView @JvmOverloads constructor(
         private const val FLOOR_GAP = 140f
         private const val SNAP_BACK_DURATION_MS = 350L
         private const val FLOOR_SCROLL_DURATION_MS = 380L
+        private const val FOCUS_BOOTH_DURATION_MS = 420L
         private const val BORDER_HIT_TOLERANCE = 3f
         private const val MARKER_RADIUS = 15.6f
         private const val MARKER_ICON_HALF = 10

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="10dp">
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardResultCode"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:cardCornerRadius="9dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="1.2dp">
+
+        <TextView
+            android:id="@+id/tvResultCode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:minWidth="46dp"
+            android:gravity="center"
+            android:paddingHorizontal="7dp"
+            android:paddingVertical="5dp"
+            android:textColor="@color/brand_ink"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            tools:text="L1-01" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvResultName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/brand_ink"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            tools:text="UNIQLO" />
+
+        <TextView
+            android:id="@+id/tvResultMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/brand_muted"
+            android:textSize="11.5sp"
+            tools:text="Tầng 1 • Khu C • Thời trang &amp; Mỹ phẩm" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/ivResultFavorite"
+        android:layout_width="15dp"
+        android:layout_height="15dp"
+        android:layout_marginEnd="6dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_star_filled"
+        android:visibility="gone"
+        app:tint="@color/tile_amber_icon" />
+
+    <TextView
+        android:id="@+id/tvResultStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        tools:text="Đang mở cửa" />
+</LinearLayout>

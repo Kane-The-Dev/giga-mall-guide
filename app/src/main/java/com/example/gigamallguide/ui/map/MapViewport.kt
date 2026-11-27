@@ -30,6 +30,8 @@ class MapViewport(
         private set
     var maxScale: Float = 5f
         private set
+    var fitScale: Float = 1f
+        private set
 
     var isInitialized: Boolean = false
         private set
@@ -64,7 +66,7 @@ class MapViewport(
 
         val usableW = (width - paddingPx * 2f).coerceAtLeast(1f)
         val usableH = (height - paddingPx * 2f).coerceAtLeast(1f)
-        val fitScale = minOf(usableW / worldWidth, usableH / referenceFloorHeight)
+        fitScale = minOf(usableW / worldWidth, usableH / referenceFloorHeight)
 
         minScale = fitScale * MIN_SCALE_MULTIPLIER
         maxScale = fitScale * MAX_SCALE_MULTIPLIER
@@ -106,6 +108,41 @@ class MapViewport(
     fun setOffset(x: Float, y: Float) {
         offsetX = x
         offsetY = y
+    }
+
+    fun setTransform(newScale: Float, newOffsetX: Float, newOffsetY: Float) {
+        scale = newScale.coerceIn(minScale, maxScale)
+        offsetX = newOffsetX
+        offsetY = newOffsetY
+    }
+
+    // Clamp offsets for a target zoom scale using the same world padding rules.
+    fun clampOffsetForScale(rawX: Float, rawY: Float, targetScale: Float): Pair<Float, Float> {
+        val scaledW = worldWidth * targetScale
+        val minX = if (scaledW <= viewWidth - fitPaddingPx * 2f) {
+            (viewWidth - scaledW) / 2f
+        } else {
+            viewWidth - fitPaddingPx - scaledW
+        }
+        val maxX = if (scaledW <= viewWidth - fitPaddingPx * 2f) {
+            (viewWidth - scaledW) / 2f
+        } else {
+            fitPaddingPx
+        }
+
+        val scaledH = worldHeight * targetScale
+        val minY = if (scaledH <= viewHeight - fitPaddingPx * 2f) {
+            (viewHeight - scaledH) / 2f
+        } else {
+            viewHeight - fitPaddingPx - scaledH
+        }
+        val maxY = if (scaledH <= viewHeight - fitPaddingPx * 2f) {
+            (viewHeight - scaledH) / 2f
+        } else {
+            fitPaddingPx
+        }
+
+        return Pair(rawX.coerceIn(minX, maxX), rawY.coerceIn(minY, maxY))
     }
 
     fun clampOffsetY(y: Float): Float = y.coerceIn(minOffsetY(), maxOffsetY())
