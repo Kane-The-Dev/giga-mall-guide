@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.widget.ImageButton
+import android.widget.TextView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -35,7 +36,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var canopyBackground: View
     private lateinit var brandLockup: View
     private lateinit var tvCurrentFloor: View
-    private lateinit var tvCurrentFloorSubtitle: View
+    private lateinit var tvCurrentFloorSubtitle: TextView
     private lateinit var searchBarCard: View
     private lateinit var activeFilterBar: View
     private lateinit var canopyBottomSpacer: View
@@ -94,11 +95,17 @@ class MainActivity : AppCompatActivity() {
     private fun applyOrientationTopBarLayout() {
         if (!isLandscape) return
 
-        tvCurrentFloorSubtitle.visibility = View.GONE
+        val density = resources.displayMetrics.density
+        val maxSubtitlePx = MallFloor.entries
+            .maxOf { kotlin.math.ceil(tvCurrentFloorSubtitle.paint.measureText(FloorDockController.subtitleOf(it)).toDouble()).toInt() }
+            .coerceAtMost((200f * density).toInt())
+        tvCurrentFloorSubtitle.maxWidth = maxSubtitlePx
+        tvCurrentFloorSubtitle.layoutParams = tvCurrentFloorSubtitle.layoutParams.apply {
+            width = maxSubtitlePx
+        }
         canopyBottomSpacer.visibility = View.VISIBLE
         brandLockup.setPadding(0, 0, 0, 0)
 
-        val density = resources.displayMetrics.density
         val margin16 = (16f * density).toInt()
         val gap12 = (12f * density).toInt()
         val pad8 = (8f * density).toInt()

@@ -74,7 +74,7 @@ class FloorDockController(rootView: View) {
 
     fun selectFloor(floor: MallFloor) {
         tvCurrentFloor.text = floor.code
-        tvCurrentFloorSubtitle.text = floorSubtitleOf(floor)
+        tvCurrentFloorSubtitle.text = subtitleOf(floor)
 
         val activeIndex = floors.indexOf(floor)
         val inactiveTextColor = ContextCompat.getColor(context, R.color.brand_muted)
@@ -131,16 +131,18 @@ class FloorDockController(rootView: View) {
         bottomDocksContainer.visibility = if (expandRatio >= 0.98f) View.INVISIBLE else View.VISIBLE
     }
 
-    private fun floorSubtitleOf(floor: MallFloor): String = when (floor) {
-        MallFloor.B2 -> "Tầng hầm B2 / Bãi xe"
-        MallFloor.B1 -> "Tầng hầm B1 / Ẩm thực & Điện máy"
-        MallFloor.L1 -> "Tầng 1 / Thời trang & Sảnh"
-        MallFloor.L2 -> "Tầng 2 / Siêu thị & Thời trang"
-        MallFloor.L3 -> "Tầng 3 / Siêu thị & Gia dụng"
-        MallFloor.L4 -> "Tầng 4 / Ẩm thực & Sức khỏe"
-        MallFloor.L5 -> "Tầng 5 / Nhà hàng & Ẩm thực"
-        MallFloor.L6 -> "Tầng 6 / Giải trí & Rạp phim"
-        MallFloor.L7 -> "Tầng 7 / JP World & Sự kiện"
-        MallFloor.L8 -> "Tầng 8 / Văn phòng & Sân thượng"
+    companion object {
+        fun subtitleOf(floor: MallFloor): String = when (floor) {
+            MallFloor.B2 -> "Tầng hầm B2 / Bãi xe"
+            MallFloor.B1 -> "Tầng hầm B1 / Ẩm thực & Điện máy"
+            MallFloor.L1 -> "Tầng 1 / Thời trang & Sảnh"
+            MallFloor.L2 -> "Tầng 2 / Siêu thị & Thời trang"
+            MallFloor.L3 -> "Tầng 3 / Siêu thị & Gia dụng"
+            MallFloor.L4 -> "Tầng 4 / Ẩm thực & Sức khỏe"
+            MallFloor.L5 -> "Tầng 5 / Nhà hàng & Ẩm thực"
+            MallFloor.L6 -> "Tầng 6 / Giải trí & Rạp phim"
+            MallFloor.L7 -> "Tầng 7 / JP World & Sự kiện"
+            MallFloor.L8 -> "Tầng 8 / Văn phòng & Sân thượng"
+        }
     }
 }

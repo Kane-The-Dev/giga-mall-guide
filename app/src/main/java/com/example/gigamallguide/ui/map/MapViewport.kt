@@ -141,32 +141,10 @@ class MapViewport(
         isInitialized = true
     }
 
-    // Clamp offsets for a target zoom scale using the same world padding rules.
+    // Clamp offsets for a target zoom scale using the relaxed X/Y pan margins.
     fun clampOffsetForScale(rawX: Float, rawY: Float, targetScale: Float): Pair<Float, Float> {
-        val scaledW = worldWidth * targetScale
-        val minX = if (scaledW <= viewWidth - fitPaddingPx * 2f) {
-            (viewWidth - scaledW) / 2f
-        } else {
-            viewWidth - fitPaddingPx - scaledW
-        }
-        val maxX = if (scaledW <= viewWidth - fitPaddingPx * 2f) {
-            (viewWidth - scaledW) / 2f
-        } else {
-            fitPaddingPx
-        }
-
-        val scaledH = worldHeight * targetScale
-        val minY = if (scaledH <= viewHeight - fitPaddingPx * 2f) {
-            (viewHeight - scaledH) / 2f
-        } else {
-            viewHeight - fitPaddingPx - scaledH
-        }
-        val maxY = if (scaledH <= viewHeight - fitPaddingPx * 2f) {
-            (viewHeight - scaledH) / 2f
-        } else {
-            fitPaddingPx
-        }
-
+        val (minX, maxX) = axisBounds(viewWidth, worldWidth * targetScale, panMarginX())
+        val (minY, maxY) = axisBounds(viewHeight, worldHeight * targetScale, panMarginY())
         return Pair(rawX.coerceIn(minX, maxX), rawY.coerceIn(minY, maxY))
     }
 
@@ -175,41 +153,19 @@ class MapViewport(
     fun clampedOffsetX(): Float = offsetX.coerceIn(minOffsetX(), maxOffsetX())
     fun clampedOffsetY(): Float = offsetY.coerceIn(minOffsetY(), maxOffsetY())
 
-    private fun minOffsetX(): Float {
-        val scaledW = worldWidth * scale
-        return if (scaledW <= viewWidth - fitPaddingPx * 2f) {
-            (viewWidth - scaledW) / 2f
-        } else {
-            viewWidth - fitPaddingPx - scaledW
-        }
+    private fun panMarginX(): Float = fitPaddingPx + viewWidth * EXTRA_PAN_MARGIN_X_RATIO
+    private fun panMarginY(): Float = fitPaddingPx + viewHeight * EXTRA_PAN_MARGIN_Y_RATIO
+
+    private fun axisBounds(viewSize: Float, scaledWorldSize: Float, margin: Float): Pair<Float, Float> {
+        val a = margin
+        val b = viewSize - margin - scaledWorldSize
+        return Pair(minOf(a, b), maxOf(a, b))
     }
 
-    private fun maxOffsetX(): Float {
-        val scaledW = worldWidth * scale
-        return if (scaledW <= viewWidth - fitPaddingPx * 2f) {
-            (viewWidth - scaledW) / 2f
-        } else {
-            fitPaddingPx
-        }
-    }
-
-    private fun minOffsetY(): Float {
-        val scaledH = worldHeight * scale
-        return if (scaledH <= viewHeight - fitPaddingPx * 2f) {
-            (viewHeight - scaledH) / 2f
-        } else {
-            viewHeight - fitPaddingPx - scaledH
-        }
-    }
-
-    private fun maxOffsetY(): Float {
-        val scaledH = worldHeight * scale
-        return if (scaledH <= viewHeight - fitPaddingPx * 2f) {
-            (viewHeight - scaledH) / 2f
-        } else {
-            fitPaddingPx
-        }
-    }
+    private fun minOffsetX(): Float = axisBounds(viewWidth, worldWidth * scale, panMarginX()).first
+    private fun maxOffsetX(): Float = axisBounds(viewWidth, worldWidth * scale, panMarginX()).second
+    private fun minOffsetY(): Float = axisBounds(viewHeight, worldHeight * scale, panMarginY()).first
+    private fun maxOffsetY(): Float = axisBounds(viewHeight, worldHeight * scale, panMarginY()).second
 
     // Slow down drag speed progressively when pulling beyond the border.
     private fun applyElasticDelta(
@@ -248,10 +204,12 @@ class MapViewport(
     fun worldToScreenY(worldY: Float): Float = worldY * scale + offsetY
 
     companion object {
-        private const val MIN_SCALE_MULTIPLIER = 0.90f
-        private const val DEFAULT_SCALE_MULTIPLIER = 1.45f
-        private const val MAX_SCALE_MULTIPLIER = 14.0f
-        private const val MAX_OVERSCROLL_RATIO = 0.30f
+        private const val MIN_SCALE_MULTIPLIER = 0.75f
+        private const val DEFAULT_SCALE_MULTIPLIER = 1.5f
+        private const val MAX_SCALE_MULTIPLIER = 12.0f
+        private const val EXTRA_PAN_MARGIN_X_RATIO = 0.10f
+        private const val EXTRA_PAN_MARGIN_Y_RATIO = 0.20f
+        private const val MAX_OVERSCROLL_RATIO = 0.45f
         private const val ELASTIC_DAMPING = 0.6f
     }
 }
