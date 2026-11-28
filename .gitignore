@@ -14,3 +14,7 @@
 .cxx
 local.properties
 AGENTS.md
+.agents/
+.agent/
+skills-lock.json
+gigamap/

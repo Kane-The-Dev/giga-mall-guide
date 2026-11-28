@@ -2,4 +2,38 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Official GigaMall brand tokens -->
+    <color name="brand_violet">#4D008C</color>
+    <color name="brand_plum">#812F8A</color>
+    <color name="brand_plum_mid">#992A83</color>
+    <color name="brand_magenta">#E31187</color>
+    <color name="brand_orange">#ED762C</color>
+    <color name="brand_gold">#FEC20E</color>
+
+    <!-- UI text and surface hierarchy -->
+    <color name="brand_ink">#1C142B</color>
+    <color name="brand_muted">#65597A</color>
+    <color name="brand_hint">#7C6E94</color>
+    <color name="brand_border_soft">#E8DCF2</color>
+    <color name="brand_sheet_border">#EFE4F7</color>
+    <color name="brand_surface_tint">#FAF7FC</color>
+    <color name="brand_filter_bg">#F6ECFA</color>
+    <color name="brand_handle">#E3D6EE</color>
+    <color name="brand_chip_stroke">#E5D4F3</color>
+    <color name="brand_hint_subtle">#9B8CB2</color>
+    <color name="map_surround_bg">#ECEFF4</color>
+    <color name="floor_dock_bg">#F5FFFFFF</color>
+
+    <!-- Detail sheet summary tiles -->
+    <color name="tile_pink_bg">#FDF2F8</color>
+    <color name="tile_pink_icon">#DB2777</color>
+    <color name="tile_orange_bg">#FFF7ED</color>
+    <color name="tile_orange_icon">#EA580C</color>
+    <color name="tile_green_bg">#F0FDF4</color>
+    <color name="tile_green_icon">#16A34A</color>
+    <color name="tile_amber_bg">#FEF3C7</color>
+    <color name="tile_amber_icon">#D97706</color>
+    <color name="tile_red_bg">#FEF2F2</color>
+    <color name="tile_red_icon">#DC2626</color>
 </resources>

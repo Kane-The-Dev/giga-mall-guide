@@ -4,9 +4,16 @@ import kotlin.math.abs
 
 // Handles world <-> screen transforms, elastic pan bounds, and focal-point zoom.
 class MapViewport(
-    val worldWidth: Float,
-    val worldHeight: Float
+    worldWidth: Float = 2000f,
+    worldHeight: Float = 1400f
 ) {
+    var worldWidth: Float = worldWidth
+        private set
+    var worldHeight: Float = worldHeight
+        private set
+    private var referenceFloorHeight: Float = worldHeight
+    private var initialFocusWorldY: Float = worldHeight / 2f
+
     var viewWidth: Float = 0f
         private set
     var viewHeight: Float = 0f
@@ -23,13 +30,36 @@ class MapViewport(
         private set
     var maxScale: Float = 5f
         private set
+    var fitScale: Float = 1f
+        private set
+    var defaultScale: Float = 1f
+        private set
 
     var isInitialized: Boolean = false
         private set
 
     private var fitPaddingPx: Float = 0f
 
-    // Fit the whole map on screen on first layout.
+    // Configure stacked world bounds using widest floor width and full stacked height.
+    fun setWorldBounds(
+        width: Float,
+        height: Float,
+        singleFloorHeight: Float,
+        initialFocusY: Float
+    ) {
+        if (width <= 0f || height <= 0f) return
+        worldWidth = width
+        worldHeight = height
+        referenceFloorHeight = singleFloorHeight.coerceAtLeast(1f)
+        initialFocusWorldY = initialFocusY
+        isInitialized = false
+
+        if (viewWidth > 0f && viewHeight > 0f) {
+            onViewSizeChanged(viewWidth, viewHeight, fitPaddingPx)
+        }
+    }
+
+    // Fit one floor cleanly on first layout and center vertically on the default floor.
     fun onViewSizeChanged(width: Float, height: Float, paddingPx: Float) {
         if (width <= 0f || height <= 0f) return
         viewWidth = width
@@ -38,15 +68,24 @@ class MapViewport(
 
         val usableW = (width - paddingPx * 2f).coerceAtLeast(1f)
         val usableH = (height - paddingPx * 2f).coerceAtLeast(1f)
-        val fitScale = minOf(usableW / worldWidth, usableH / worldHeight)
+        fitScale = minOf(usableW / worldWidth, usableH / referenceFloorHeight)
 
-        minScale = fitScale * 0.7f
-        maxScale = fitScale * 6.0f
+        // Compute rotation-invariant min/max scale bounds so saved zoom stays identical across orientation changes.
+        val minSpan = minOf(usableW, usableH)
+        val maxSpan = maxOf(usableW, usableH)
+        val minFit = minOf(minSpan / worldWidth, maxSpan / referenceFloorHeight)
+        val maxFit = minOf(maxSpan / worldWidth, minSpan / referenceFloorHeight)
+
+        minScale = minOf(fitScale, minFit) * MIN_SCALE_MULTIPLIER
+        maxScale = maxOf(fitScale, maxFit) * MAX_SCALE_MULTIPLIER
+        defaultScale = (fitScale * DEFAULT_SCALE_MULTIPLIER).coerceIn(minScale, maxScale)
 
         if (!isInitialized) {
-            scale = fitScale
+            scale = defaultScale
             offsetX = (viewWidth - worldWidth * scale) / 2f
-            offsetY = (viewHeight - worldHeight * scale) / 2f
+            offsetY = (viewHeight / 2f) - initialFocusWorldY * scale
+            offsetX = clampedOffsetX()
+            offsetY = clampedOffsetY()
             isInitialized = true
         } else {
             scale = scale.coerceIn(minScale, maxScale)
@@ -80,44 +119,53 @@ class MapViewport(
         offsetY = y
     }
 
+    fun setTransform(newScale: Float, newOffsetX: Float, newOffsetY: Float) {
+        scale = newScale.coerceIn(minScale, maxScale)
+        offsetX = newOffsetX
+        offsetY = newOffsetY
+    }
+
+    fun currentCenterWorldX(): Float = screenToWorldX(viewWidth / 2f)
+    fun currentCenterWorldY(): Float = screenToWorldY(viewHeight / 2f)
+
+    // Restore camera centered at (worldCenterX, worldCenterY) with exact saved pixel scale.
+    fun restoreCamera(worldCenterX: Float, worldCenterY: Float, savedScale: Float) {
+        if (viewWidth <= 0f || viewHeight <= 0f || savedScale <= 0f) return
+        val targetScale = savedScale.coerceIn(minScale, maxScale)
+        val rawX = viewWidth / 2f - worldCenterX * targetScale
+        val rawY = viewHeight / 2f - worldCenterY * targetScale
+        val (clampedX, clampedY) = clampOffsetForScale(rawX, rawY, targetScale)
+        scale = targetScale
+        offsetX = clampedX
+        offsetY = clampedY
+        isInitialized = true
+    }
+
+    // Clamp offsets for a target zoom scale using the relaxed X/Y pan margins.
+    fun clampOffsetForScale(rawX: Float, rawY: Float, targetScale: Float): Pair<Float, Float> {
+        val (minX, maxX) = axisBounds(viewWidth, worldWidth * targetScale, panMarginX())
+        val (minY, maxY) = axisBounds(viewHeight, worldHeight * targetScale, panMarginY())
+        return Pair(rawX.coerceIn(minX, maxX), rawY.coerceIn(minY, maxY))
+    }
+
+    fun clampOffsetY(y: Float): Float = y.coerceIn(minOffsetY(), maxOffsetY())
+
     fun clampedOffsetX(): Float = offsetX.coerceIn(minOffsetX(), maxOffsetX())
     fun clampedOffsetY(): Float = offsetY.coerceIn(minOffsetY(), maxOffsetY())
 
-    private fun minOffsetX(): Float {
-        val scaledW = worldWidth * scale
-        return if (scaledW <= viewWidth - fitPaddingPx * 2f) {
-            (viewWidth - scaledW) / 2f
-        } else {
-            viewWidth - fitPaddingPx - scaledW
-        }
+    private fun panMarginX(): Float = fitPaddingPx + viewWidth * EXTRA_PAN_MARGIN_X_RATIO
+    private fun panMarginY(): Float = fitPaddingPx + viewHeight * EXTRA_PAN_MARGIN_Y_RATIO
+
+    private fun axisBounds(viewSize: Float, scaledWorldSize: Float, margin: Float): Pair<Float, Float> {
+        val a = margin
+        val b = viewSize - margin - scaledWorldSize
+        return Pair(minOf(a, b), maxOf(a, b))
     }
 
-    private fun maxOffsetX(): Float {
-        val scaledW = worldWidth * scale
-        return if (scaledW <= viewWidth - fitPaddingPx * 2f) {
-            (viewWidth - scaledW) / 2f
-        } else {
-            fitPaddingPx
-        }
-    }
-
-    private fun minOffsetY(): Float {
-        val scaledH = worldHeight * scale
-        return if (scaledH <= viewHeight - fitPaddingPx * 2f) {
-            (viewHeight - scaledH) / 2f
-        } else {
-            viewHeight - fitPaddingPx - scaledH
-        }
-    }
-
-    private fun maxOffsetY(): Float {
-        val scaledH = worldHeight * scale
-        return if (scaledH <= viewHeight - fitPaddingPx * 2f) {
-            (viewHeight - scaledH) / 2f
-        } else {
-            fitPaddingPx
-        }
-    }
+    private fun minOffsetX(): Float = axisBounds(viewWidth, worldWidth * scale, panMarginX()).first
+    private fun maxOffsetX(): Float = axisBounds(viewWidth, worldWidth * scale, panMarginX()).second
+    private fun minOffsetY(): Float = axisBounds(viewHeight, worldHeight * scale, panMarginY()).first
+    private fun maxOffsetY(): Float = axisBounds(viewHeight, worldHeight * scale, panMarginY()).second
 
     // Slow down drag speed progressively when pulling beyond the border.
     private fun applyElasticDelta(
@@ -156,7 +204,12 @@ class MapViewport(
     fun worldToScreenY(worldY: Float): Float = worldY * scale + offsetY
 
     companion object {
-        private const val MAX_OVERSCROLL_RATIO = 0.30f
+        private const val MIN_SCALE_MULTIPLIER = 0.75f
+        private const val DEFAULT_SCALE_MULTIPLIER = 1.5f
+        private const val MAX_SCALE_MULTIPLIER = 12.0f
+        private const val EXTRA_PAN_MARGIN_X_RATIO = 0.10f
+        private const val EXTRA_PAN_MARGIN_Y_RATIO = 0.20f
+        private const val MAX_OVERSCROLL_RATIO = 0.45f
         private const val ELASTIC_DAMPING = 0.6f
     }
 }

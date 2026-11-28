@@ -1,9 +1,21 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.GigaMallGuide" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+    <!-- Light Material 3 base theme matching the bright indoor map -->
+    <style name="Base.Theme.GigaMallGuide" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/brand_violet</item>
+        <item name="colorSecondary">@color/brand_magenta</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorOnSurface">@color/brand_ink</item>
+        <item name="colorOnSurfaceVariant">@color/brand_muted</item>
+        <item name="colorOutlineVariant">@color/brand_border_soft</item>
     </style>
 
     <style name="Theme.GigaMallGuide" parent="Base.Theme.GigaMallGuide" />
+
+    <style name="ShapeAppearance.GigaMallGuide.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
 </resources>
