@@ -133,16 +133,16 @@ class FloorDockController(rootView: View) {
 
     companion object {
         fun subtitleOf(floor: MallFloor): String = when (floor) {
-            MallFloor.B2 -> "Tầng hầm B2 / Bãi xe"
-            MallFloor.B1 -> "Tầng hầm B1 / Ẩm thực & Điện máy"
-            MallFloor.L1 -> "Tầng 1 / Thời trang & Sảnh"
+            MallFloor.B2 -> "Hầm B2 / Bãi xe"
+            MallFloor.B1 -> "Hầm B1 / Ẩm thực & Mua sắm"
+            MallFloor.L1 -> "Tầng 1 / Thời trang & Sự kiện"
             MallFloor.L2 -> "Tầng 2 / Siêu thị & Thời trang"
-            MallFloor.L3 -> "Tầng 3 / Siêu thị & Gia dụng"
-            MallFloor.L4 -> "Tầng 4 / Ẩm thực & Sức khỏe"
-            MallFloor.L5 -> "Tầng 5 / Nhà hàng & Ẩm thực"
-            MallFloor.L6 -> "Tầng 6 / Giải trí & Rạp phim"
-            MallFloor.L7 -> "Tầng 7 / JP World & Sự kiện"
-            MallFloor.L8 -> "Tầng 8 / Văn phòng & Sân thượng"
+            MallFloor.L3 -> "Tầng 3 / Siêu thị & Ẩm thực"
+            MallFloor.L4 -> "Tầng 4 / Ăn uống & Mua sắm"
+            MallFloor.L5 -> "Tầng 5 / Nhà hàng & Giải trí"
+            MallFloor.L6 -> "Tầng 6 / Rạp phim & Giải trí"
+            MallFloor.L7 -> "Tầng 7 / Văn phòng"
+            MallFloor.L8 -> "Tầng 8 / Triển lãm"
         }
     }
 }
