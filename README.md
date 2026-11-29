@@ -31,7 +31,7 @@
 
 ## Video minh họa
 
-- **Link**: [Chèn đường dẫn video minh họa tại đây](https://...)
+- **Link**: [Xem video minh họa tại đây](https://drive.google.com/file/d/1CCkVUpqK3QHvDl9E2WKx8r3n1Wefijyb/view?usp=sharing)
 
 ## Kiến trúc mã nguồn
 
@@ -85,10 +85,9 @@ Hệ quy chiếu gồm tọa độ màn hình (`Screen`), tọa độ thế gi�
   - `worldX = (screenX - offsetX) / scale`
   - `worldY = (screenY - offsetY) / scale`
 - **Thu phóng dựa trên tâm điểm `(focusX, focusY)`** trong `MapViewport.zoomBy`:
-  1. Khi phát hiện thao tác pinch của người dùng, đầu tiên phải tính tâm điểm của 2 ngón tay: `worldFocusX = (focusX - offsetX) / scale`, `worldFocusY = (focusY - offsetY) / scale`.
-  2. Cập nhật `newScale = (scale * scaleFactor).coerceIn(minScale, maxScale)` (với `minScale` và `maxScale` không đổi theo hướng xoay màn hình).
-  3. Tính lại độ offset để tâm điểm đó vẫn nằm đúng tại `(focusX, focusY)` sau khi đổi scale:
-     `offsetX = focusX - worldFocusX * newScale`, `offsetY = focusY - worldFocusY * newScale`.
+  - Khi phát hiện thao tác pinch của người dùng, đầu tiên phải tính tâm điểm của 2 ngón tay: `worldFocusX = (focusX - offsetX) / scale`, `worldFocusY = (focusY - offsetY) / scale`.
+  - Cập nhật `newScale = (scale * scaleFactor).coerceIn(minScale, maxScale)` (với `minScale` và `maxScale` không đổi theo hướng xoay màn hình).
+  - Tính lại độ offset để tâm điểm đó vẫn nằm đúng tại `(focusX, focusY)` sau khi đổi scale: `offsetX = focusX - worldFocusX * newScale`, `offsetY = focusY - worldFocusY * newScale`.
 - **Giới hạn kéo (Pan Bounds)**: khi kéo vượt ra khỏi biên `[minOffset, maxOffset]` thì sẽ áp dụng `applyElasticDelta` để kiềm hãm di chuyển theo hàm bậc hai và dùng `snapBackToBounds` để tự động trượt về vùng hợp lệ.
 
 ## Phương pháp Hit-testing
