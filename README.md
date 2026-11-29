@@ -31,7 +31,7 @@
 
 ## Video minh họa
 
-- **Link**: [Xem video minh họa tại đây](https://drive.google.com/file/d/1CCkVUpqK3QHvDl9E2WKx8r3n1Wefijyb/view?usp=sharing)
+- **Link**: [Xem video minh họa tại đây](https://drive.google.com/file/d/1ohPNoBprQRpp0PNbrYUf5WQCHruEdMtb/view?usp=sharing)
 
 ## Kiến trúc mã nguồn
 
